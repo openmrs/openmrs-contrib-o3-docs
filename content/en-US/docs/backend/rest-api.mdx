@@ -140,9 +140,10 @@ Failures return a JSON body of this shape:
 - **`401`**: not logged in
 - **`403`**: logged in without the required privilege
 - **`404`**: unknown resource name, or no object with that UUID
-- **`405`**: wrong HTTP method
 - **`415`**: XML content type
 - **`500`**: anything else, including an invalid `limit`
+
+A wrong HTTP method is the exception: `PUT /location/{uuid}` gets `200`, not `405`, with the serialized Java exception as its body, so `openmrsFetch` resolves rather than rejects.
 
 ## Finding the resource class behind an endpoint
 

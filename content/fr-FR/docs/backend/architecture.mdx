@@ -43,7 +43,7 @@ A module is a jar with an `.omod` extension and a `config.xml` at its root. The 
 
 Modules are loaded from the `modules` folder of the application data directory, which is `/openmrs/data` in the Reference Application's Docker image and `~/openmrs/<serverId>` with the SDK. When nothing sets it, OpenMRS uses `~/.OpenMRS` on Linux and macOS, and on Windows `Application Data\OpenMRS` in the user's home folder if that exists, otherwise `%APPDATA%\OpenMRS`.
 
-The Reference Application pins its backend modules in [`distro/distro.properties`](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/distro/distro.properties). The ones O3 depends on most:
+The Reference Application lists its backend modules in [`distro/distro.properties`](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/distro/distro.properties) and sets their versions in [`distro/pom.xml`](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/distro/pom.xml). The ones O3 depends on most:
 
 - **`webservices.rest`**: the REST API at `/ws/rest/v1`
 - **`fhir2`**: the FHIR R4 API at `/ws/fhir2/R4`
@@ -55,11 +55,11 @@ The Reference Application pins its backend modules in [`distro/distro.properties
 - **`o3forms`**: REST endpoints that return a form schema with its subforms, translations and concept metadata resolved, for the React form engine
 - **`legacyui`**: the old server-rendered admin pages at `/openmrs/admin`
 
-Other frontend modules depend on `cohort`, `patientflags`, `stockmanagement`, `billing`, `bedmanagement`, `attachments`, `patientdocuments`, `reporting` and `ordertemplates`. Check `distro.properties` for the current list and versions, and browse [OpenMRS Add Ons](https://om.rs/modules) for modules the Reference Application doesn't ship. A frontend module declares the backend modules it needs in its `routes.json`, as described in [Declaring backend dependencies](/docs/frontend-modules/overview#déclarer-les-dépendances-backend).
+Other frontend modules depend on `cohort`, `patientflags`, `stockmanagement`, `billing`, `bedmanagement`, `attachments`, `patientdocuments`, `reporting` and `ordertemplates`. Check `distro.properties` for the current list and `distro/pom.xml` for the versions, and browse [OpenMRS Add Ons](https://om.rs/modules) for modules the Reference Application doesn't ship. A frontend module declares the backend modules it needs in its `routes.json`, as described in [Declaring backend dependencies](/docs/frontend-modules/overview#déclarer-les-dépendances-backend).
 
 ## REST and FHIR: the two API layers
 
-Both APIs are modules on top of openmrs-core, but they reach the data differently. The REST module calls the core services, so it gets their privilege checks and business rules. The FHIR2 module has its own services and data access objects, which enforce core privileges but write through Hibernate directly, so core service rules, such as the patient service's identifier checks, don't run for FHIR writes.
+Both APIs are modules on top of openmrs-core, but they reach the data differently. The REST module calls the core services, so it gets their privilege checks and business rules. The FHIR2 module has its own services and data access objects, which enforce core privileges and run the core validators but mostly write through Hibernate directly, so rules that only the core services apply, such as the patient service's check for required identifier types, don't run for most FHIR writes.
 
 - The **REST module** maps each OpenMRS class to a resource class that decides which properties each representation exposes and which can be set. It covers nearly the whole data model, including administrative metadata. Read [REST API](/docs/backend/rest-api).
 - The **FHIR2 module** translates between OpenMRS objects and FHIR R4 resources, so it covers clinical data well and administrative data barely at all. Read [FHIR API](/docs/backend/fhir-api).

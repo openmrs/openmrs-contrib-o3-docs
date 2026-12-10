@@ -52,7 +52,7 @@ Daemon threads, which run scheduled tasks and module startup code, skip the chec
 ### What the frontend sees
 
 - **REST** turns `APIAuthenticationException` into `401` when nobody is logged in and `403` when someone is logged in but lacks the privilege. The body's `error.message` says which. `openmrsFetch` redirects to the login page on `401`, and on a `403` from the session endpoint itself, and rejects with an `OpenmrsFetchError` on any other `403`.
-- **FHIR** enforces the same core privileges, but on its data access objects rather than on the core services, and the resulting error is an `OperationOutcome`.
+- **FHIR** enforces the same core privileges, but on its data access objects rather than on the core services. A logged-in user without the privilege gets `500`, not `403`, with an `OperationOutcome` that names the missing privilege. With nobody logged in, the request gets the servlet container's `401` page.
 
 ### Finding the privilege an endpoint needs
 
