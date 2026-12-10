@@ -114,7 +114,7 @@ Each resource declares which properties can be set on create and which on update
 }
 ```
 
-Validation failures come back as `400` with a `fieldErrors` map keyed by property name, each value an array of `{code, message}` objects, plus a `globalErrors` array. The patient registration app and the form engine both surface these in a snackbar rather than next to each field.
+Validation failures come back as `400` with a `fieldErrors` map keyed by property name, each value an array of `{code, message}` objects, plus a `globalErrors` array.
 
 ### Subresources
 
