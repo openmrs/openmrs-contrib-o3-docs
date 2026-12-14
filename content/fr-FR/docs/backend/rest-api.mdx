@@ -81,7 +81,7 @@ List and search endpoints return an envelope:
 - `totalCount` is included only when you ask for it with `totalCount=true`, because it costs a count query.
 - `includeAll=true` includes voided or retired objects in lists and in searches that honor it. Some search handlers ignore it.
 
-`@openmrs/esm-framework` handles this for you. `useOpenmrsPagination(url, pageSize)` sets `limit`, `startIndex` and `totalCount=true` and exposes page navigation, `useOpenmrsInfinite` follows the `next` link each time you call its `loadMore`, and `useOpenmrsFetchAll` follows them until there's nothing left. See [Retrieve and post data](/docs/recipes/retrieve-and-post-data) for examples.
+`@openmrs/esm-framework` handles this for you. `useOpenmrsPagination(url, pageSize)` sets `limit`, `startIndex` and `totalCount=true` and exposes page navigation, `useOpenmrsInfinite` follows the `next` link each time you call its `loadMore`, and `useOpenmrsFetchAll` follows them until there's nothing left. See [Data pagination](/docs/coding-conventions/data-fetching#pagination-des-données) for which one to use.
 
 ## Searching
 

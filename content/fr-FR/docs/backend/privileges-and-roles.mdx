@@ -30,7 +30,7 @@ Core privileges are declared in `PrivilegeConstants` in openmrs-core and inserte
 
 Older databases also contain `View X` privileges such as `View Patients`. Those were the API read privileges before OpenMRS 2.0 renamed them to `Get X`; the 2.0 migration copied them onto the roles that had them, and the legacy UI still uses some. The service layer checks `Get X`.
 
-Modules add their own privileges through `config.xml`, an `@AddOnStartup` constants class, or Liquibase, so a module such as `appointments` or `queue` brings privileges with it. Implementations add application-level privileges through Initializer, typically prefixed to show their purpose, for example `App: Records Allergies`.
+Modules add their own privileges through `config.xml`, an `@AddOnStartup` constants class, or Liquibase, so a module such as `appointments` or `queue` brings privileges with it. Implementations add application-level privileges through Initializer, typically prefixed to show their purpose, for example `App: Service Queues Clinician`.
 
 ## How the backend enforces them
 
