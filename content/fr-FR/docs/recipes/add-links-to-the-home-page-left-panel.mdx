@@ -71,7 +71,7 @@ function RootComponent() {
 export default RootComponent;
 ```
 
-L'application d'accueil rend ce composant lorsque l'URL est `/home/patient-lists`, ce que l'étape 3 met en place. À l'intérieur, `BrowserRouter` utilise `home/patient-lists` comme basename, de sorte que l'écran d'accueil de Patient Lists est rendu à `home/patient-lists` et l'écran de détails à `home/patient-lists/:patientListUuid`. Le helper optionnel `AutoLaunchPatientListWorkspace` conserve la compatibilité avec les liens qui ouvrent le workspace de création via des paramètres de requête.
+L'application d'accueil rend ce composant lorsque l'URL est `/home/patient-lists`, ce que l'étape 3 met en place. À l'intérieur, `BrowserRouter` utilise comme basename le chemin de base de la SPA renvoyé par `window.getOpenmrsSpaBase()` (par exemple, `/openmrs/spa/`), suivi de `home/patient-lists`, de sorte que l'écran d'accueil de Patient Lists est rendu à `home/patient-lists` et l'écran de détails à `home/patient-lists/:patientListUuid`. Le helper optionnel `AutoLaunchPatientListWorkspace` conserve la compatibilité avec les liens qui ouvrent le workspace de création via des paramètres de requête.
 
 ### Etape 2: Ajouter un lien `Listes de patients` au panneau de gauche
 

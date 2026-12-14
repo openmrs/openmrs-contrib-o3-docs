@@ -71,7 +71,7 @@ function RootComponent() {
 export default RootComponent;
 ```
 
-The home app renders this component when the URL is `/home/patient-lists`, which Step 3 sets up. Inside it, `BrowserRouter` uses `home/patient-lists` as its basename, so the landing screen renders at `home/patient-lists` and the list details screen at `home/patient-lists/:patientListUuid`. The optional `AutoLaunchPatientListWorkspace` helper preserves compatibility with links that open the create-list workspace through query parameters.
+The home app renders this component when the URL is `/home/patient-lists`, which Step 3 sets up. Inside it, `BrowserRouter` uses the SPA base path from `window.getOpenmrsSpaBase()` (for example, `/openmrs/spa/`) followed by `home/patient-lists` as its basename, so the landing screen renders at `home/patient-lists` and the list details screen at `home/patient-lists/:patientListUuid`. The optional `AutoLaunchPatientListWorkspace` helper preserves compatibility with links that open the create-list workspace through query parameters.
 
 ### Step 2: Add a `Patient lists` link to the left panel
 
