@@ -115,7 +115,7 @@ Test your distribution using a simple HTTP server:
 
 ```bash
 mkdir -p preview/openmrs
-cp -R ./spa preview/openmrs/spa
+cp -R ./spa preview/openmrs/
 python3 -m http.server -d preview 8080
 ```
 
@@ -276,9 +276,10 @@ The `spa-build-config.json` file should include:
 - `supportOffline`: Whether to enable offline support via service worker (Core v10 and earlier). Core v11 removed offline support and ignores this property.
 
 The OpenMRS CLI reads `spa-build-config.json` as literal JSON. It does not expand shell environment variables inside
-this file during `openmrs build`. If you are building static files directly, put the final URLs in the JSON file. Values
-in the file take precedence over CLI options, so to pass `spaPath`, `apiUrl`, or `configUrls` on the command line,
-remove them from the file.
+this file during `openmrs build`. If you are building static files directly, put the final URLs in the JSON file. For
+`spaPath`, `apiUrl`, and `configUrls`, values in the file take precedence over CLI options, so to pass them on the
+command line, remove them from the file. For `importmap`, `routes`, and `defaultLocale`, the CLI options take
+precedence.
 
 The Reference Application distribution intentionally uses placeholder values such as `$SPA_PATH`, `$API_URL`, and
 `$SPA_CONFIG_URLS` because its frontend Docker container replaces those placeholders at startup:
@@ -389,7 +390,7 @@ To test your distribution locally, you can:
 1. **Use a simple HTTP server**:
    ```bash
    mkdir -p preview/openmrs
-   cp -R ./spa preview/openmrs/spa
+   cp -R ./spa preview/openmrs/
    python3 -m http.server -d preview 8080
    ```
    This serves the build at `http://localhost:8080/openmrs/spa/`, matching a build whose `spaPath` is `/openmrs/spa/`.

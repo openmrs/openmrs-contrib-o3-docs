@@ -115,7 +115,7 @@ Testez votre distribution en utilisant un serveur HTTP simple:
 
 ```bash
 mkdir -p preview/openmrs
-cp -R ./spa preview/openmrs/spa
+cp -R ./spa preview/openmrs/
 python3 -m http.server -d preview 8080
 ```
 
@@ -281,8 +281,9 @@ Le fichier `spa-build-config.json` doit inclure:
 
 La CLI OpenMRS lit `spa-build-config.json` comme du JSON littéral. Elle ne développe pas les variables d'environnement
 shell dans ce fichier pendant `openmrs build`. Si vous construisez directement des fichiers statiques, placez les URLs
-finales dans le fichier JSON. Les valeurs du fichier l'emportent sur les options CLI : pour passer `spaPath`, `apiUrl`
-ou `configUrls` en ligne de commande, retirez-les du fichier.
+finales dans le fichier JSON. Pour `spaPath`, `apiUrl` et `configUrls`, les valeurs du fichier l'emportent sur les
+options CLI : pour les passer en ligne de commande, retirez-les du fichier. Pour `importmap`, `routes` et
+`defaultLocale`, ce sont les options CLI qui l'emportent.
 
 La distribution Reference Application utilise intentionnellement des valeurs de substitution comme `$SPA_PATH`,
 `$API_URL` et `$SPA_CONFIG_URLS`, car son conteneur Docker frontend remplace ces valeurs au démarrage:
@@ -393,7 +394,7 @@ Pour tester votre distribution localement, vous pouvez:
 1. **Utiliser un serveur HTTP simple**:
    ```bash
    mkdir -p preview/openmrs
-   cp -R ./spa preview/openmrs/spa
+   cp -R ./spa preview/openmrs/
    python3 -m http.server -d preview 8080
    ```
    Cela sert la construction à `http://localhost:8080/openmrs/spa/`, ce qui correspond à une construction dont le

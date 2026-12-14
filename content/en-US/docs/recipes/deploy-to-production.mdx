@@ -97,7 +97,8 @@ services:
     depends_on:
       - db
     environment:
-      OMRS_CONFIG_MODULE_WEB_ADMIN: "true"
+      OMRS_CONFIG_MODULE_WEB_ADMIN: "false"
+      OMRS_ADMIN_USER_PASSWORD: ${OMRS_ADMIN_USER_PASSWORD:?Set OMRS_ADMIN_USER_PASSWORD}
       OMRS_CONFIG_AUTO_UPDATE_DATABASE: "true"
       OMRS_CONFIG_CREATE_TABLES: "true"
       OMRS_CONFIG_CONNECTION_SERVER: db
@@ -152,6 +153,9 @@ Create a `.env` file with your production configuration:
 OMRS_DB_USER=openmrs
 OMRS_DB_PASSWORD=your-secure-password-here
 MYSQL_ROOT_PASSWORD=your-root-password-here
+
+# Password for the OpenMRS admin user, used on the first install
+OMRS_ADMIN_USER_PASSWORD=your-admin-password-here
 
 # Docker image tag. Use a tested release tag, not qa or latest, in production.
 TAG=<tested-release-tag>
@@ -309,7 +313,8 @@ SSL_MODE=prod SSL_STAGING=true docker compose up -d
 ```
 
 The certbot container keeps an existing certificate and only renews it, so remove the staging certificate before going
-live:
+live. Only do this on a new install whose volume holds staging certificates. If it holds a production certificate, this
+deletes that certificate and the Let's Encrypt account data too:
 
 ```bash
 docker compose down
