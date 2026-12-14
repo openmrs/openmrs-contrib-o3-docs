@@ -22,7 +22,7 @@ Ce guide est destiné aux développeurs qui souhaitent configurer une instance d
 Ces prérequis sont expliqués en détail dans le [wiki du SDK](https://openmrs.atlassian.net/wiki/spaces/docs/pages/25476136/OpenMRS+SDK).
 
 - Assurez-vous d'avoir installé [Apache Maven](https://maven.apache.org/install.html).
-- Assurez-vous d'avoir une instance MySQL ou MariaDB prise en charge par la distribution O3 que vous choisissez.
+- Assurez-vous d'avoir une instance MySQL ou MariaDB prise en charge par la distribution O3 que vous choisissez, ou Docker si vous voulez que le SDK exécute MySQL dans un conteneur.
 - Utilisez un JDK LTS actuel pris en charge par cette distribution. Le Dockerfile actuel de l'application de référence construit et exécute l'application avec Amazon Corretto 21; Java 21 est donc le meilleur point de départ pour les travaux O3 actuels.
 - Assurez-vous que votre variable d'environnement `$JAVA_HOME` est définie et qu'elle pointe vers le JDK que le SDK doit utiliser. Si vous avez la bonne version de Java installée
   mais que `$JAVA_HOME` ne pointe pas vers elle, vous pouvez essayer d'ajouter l'alias suivant
@@ -44,7 +44,7 @@ mvn org.openmrs.maven.plugins:openmrs-sdk-maven-plugin:setup-sdk
 
 ### Étape 2
 
-Exécutez la commande suivante pour configurer le SDK:
+Exécutez la commande suivante pour configurer un serveur:
 
 ```sh
 mvn openmrs-sdk:setup
@@ -53,11 +53,11 @@ mvn openmrs-sdk:setup
 Cette commande exécutera une invite qui vous guidera pour choisir:
 
 - Un ID de serveur, par exemple `o3-distro`.
-- Le type de serveur à configurer - choisissez `O3 Distribution`.
+- Le type de serveur à configurer - choisissez `Reference Application 3.x`.
 - Quelle version de O3 déployer - choisissez l'application de référence actuelle ou la version O3 précise que vous voulez tester.
 - Quel port utiliser pour exécuter le serveur (par défaut `8080`).
 - Activer ou non le débogage à distance (par défaut, pas de débogage).
-- Lorsqu'on vous demande quelle base de données utiliser, choisissez l'option qui correspond à votre serveur MySQL ou MariaDB installé.
+- Lorsqu'on vous demande quelle base de données utiliser, choisissez `MySQL 5.6 and above` pour un serveur MySQL ou MariaDB installé, ou `MySQL 8.4.1 and above in SDK docker container` pour que le SDK exécute MySQL dans Docker.
 - Lorsqu'on vous demande de choisir une URI de base de données MySQL, optez pour l'URI par défaut proposée.
 - Lorsqu'on vous demande de spécifier votre nom d'utilisateur de base de données, spécifiez ce que vous avez choisi lors de la configuration de votre installation MySQL (par défaut `root`).
 - Lorsqu'on vous demande de saisir votre mot de passe de base de données, saisissez votre mot de passe.
@@ -122,7 +122,7 @@ Le fichier compose de l'application de référence utilise `TAG=qa` par défaut,
 
 ```sh
 git fetch --tags
-git tag --sort=-v:refname | head
+git tag --list '3.*' --sort=-v:refname | grep -v -- -rc | head
 TAG=<release-tag> docker compose -f docker-compose.yml up -d
 ```
 
@@ -235,7 +235,7 @@ Exécutez `docker compose up -d` et, si tout est correctement configuré, les co
 
 - Si vous rencontrez un problème sous Windows concernant une version trop basse de WSL pour supporter l'exécution de la build dockerisée, suivez les instructions du message d'erreur pour mettre à jour votre version de WSL. Une fois cela fait, assurez-vous de redémarrer Docker Desktop ou le démon Docker.
 
-- Si vous rencontrez des erreurs de permission après avoir exécuté `docker compose up`, vous pourriez être confronté à des volumes orphelins laissés par une exécution précédente de Docker Compose. C'est un problème connu avec les volumes Docker. Exécutez la commande suivante pour supprimer tous les volumes orphelins:
+- Si vous rencontrez des erreurs de permission après avoir exécuté `docker compose up`, vous pourriez être confronté à des volumes laissés par une exécution précédente de Docker Compose. C'est un problème connu avec les volumes Docker. Exécutez la commande suivante pour supprimer les conteneurs et les volumes et repartir de zéro:
 
   ```sh
   docker compose down -v --remove-orphans
@@ -246,12 +246,22 @@ Exécutez `docker compose up -d` et, si tout est correctement configuré, les co
   - Arrête les conteneurs en cours d'exécution définis dans le fichier Docker compose.
   - Supprime les conteneurs.
   - Supprime les réseaux créés par le Docker compose.
-  - Supprime les volumes associés aux conteneurs.
+  - Supprime les volumes nommés déclarés dans le fichier compose (`openmrs-data` et `db-data`), qui contiennent la base de données et les données applicatives de l'instance.
   - Supprime tous les conteneurs orphelins (conteneurs qui n'étaient pas définis dans le docker-compose.yml mais font partie du projet Docker Compose).
+
+  <Callout emoji="⚠️" type="warning">
+    Cette commande supprime toutes les données de l'instance, y compris la base de
+    données. Ne l'exécutez que sur une instance que vous pouvez reconstruire de zéro.
+  </Callout>
 
 ## Mise à jour des métadonnées
 
-En fonction de vos besoins, vous souhaiterez peut-être personnaliser les configurations et les métadonnées telles que les concepts, les types de visites, les types de rencontres, les emplacements, etc. qui sont chargées par le module d'initialisation. Lors de la personnalisation de ces métadonnées, construisez l'image Docker localement et utilisez cette image locale pour que les modifications soient affichées dans l'instance. Le dépôt de l'application de référence inclut `docker-compose.override.yml`, qui ajoute des contextes de construction locaux pour les services gateway, frontend et backend lorsque vous exécutez Compose depuis l'arborescence source clonée.
+En fonction de vos besoins, vous souhaiterez peut-être personnaliser les configurations et les métadonnées telles que les concepts, les types de visites, les types de rencontres, les emplacements, etc. qui sont chargées par le module Initializer. La Reference Application ne conserve pas ces fichiers dans son propre dépôt. Elle les charge depuis les paquets de contenu listés dans les entrées `content.*` de [`distro/distro.properties`](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/distro/distro.properties). Vous pouvez les modifier de deux façons :
+
+- Sans reconstruction, montez vos fichiers dans `/openmrs/distribution/openmrs_config/` dans le conteneur backend. Voir [Configuration des métadonnées et des paramètres backend](/docs/configure-o3/overview#configuration-des-métadonnées-et-des-paramètres-backend).
+- En reconstruisant l'image backend, ajoutez votre propre paquet de contenu ou modifiez la version d'un paquet de contenu dans `distro/distro.properties`, puis construisez l'image localement comme décrit ci-dessous. Les fichiers placés ailleurs dans l'arborescence source ne sont pas pris en compte, car le Dockerfile du backend ne copie que `pom.xml` et le dossier `distro/`.
+
+Le dépôt de l'application de référence inclut `docker-compose.override.yml`, qui ajoute des contextes de construction locaux pour les services gateway, frontend et backend lorsque vous exécutez Compose depuis l'arborescence source clonée. `docker compose build` reconstruit les trois, et sur la branche `main` la construction du frontend utilise des paquets pré-release (voir [Préparation pour la production](#préparation-pour-la-production)).
 
 ### Étape 1: Arrêter votre instance
 
@@ -298,7 +308,7 @@ Enfin, suivez [l'Étape 4](/docs/recipes/set-up-o3-instance#étape-4-1) du guide
 
 ## Préparation pour la production
 
-Par défaut, l'arborescence source de la RefApp construit le frontend avec les versions taguées `next` des [modules frontend](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/spa-assemble-config.json) et de l'[app shell](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/Dockerfile). Cela signifie qu'une image construite localement utilise les dernières versions _pré-release_ disponibles. Les versions pré-release sont publiées sur NPM chaque fois qu'un commit est fusionné dans la branche `main`; elles ne sont donc pas recommandées pour une utilisation en production.
+Sur la branche `main`, l'arborescence source de la RefApp construit le frontend avec les versions taguées `next` des [modules frontend](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/spa-assemble-config.json) et de l'[app shell](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/Dockerfile). Cela signifie qu'une image construite localement utilise les dernières versions _pré-release_ disponibles. Les versions pré-release sont publiées sur NPM chaque fois qu'un commit est fusionné dans la branche `main`; elles ne sont donc pas recommandées pour une utilisation en production. Les tags de version comme `3.8.0` fixent au contraire des versions exactes : construire depuis un tag de version extrait vous donne le frontend de cette version.
 
 <Callout emoji="⚠️" type="warning">
   En production, épinglez un tag d'image Docker RefApp testé et des versions
@@ -359,7 +369,7 @@ Une fois que vous avez configuré votre instance O3, il y a plusieurs choses que
     Un module OpenMRS existe pour convertir des schémas d'entrée de formulaire
     HTML en schémas JSON compatibles avec le schéma standard O3 à l'adresse
     suivante: https://github.com/openmrs/hfe-o3-form-schema-converter.
-    Actuellement, des travaux sont en cours pour améliorer l'outil. Consultez le
+    Consultez le
     README du dépôt pour savoir ce qui est possible. Voir aussi le guide [Convertir les formulaires d'entrée de formulaire HTML en O3](/docs/forms-in-o3/convert-html-form-entry-forms).
   </Callout>
 

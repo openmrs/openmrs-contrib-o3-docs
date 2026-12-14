@@ -50,9 +50,10 @@ Cliquez sur **Create package**.
 Une construction exporte chaque élément des domaines choisis, ainsi que tout ce dont ces éléments dépendent. Pour modifier ou supprimer un paquet, cliquez sur **View** sur sa ligne et utilisez **Edit** ou **Delete**. La suppression retire le paquet, qui n'apparaît alors plus dans la liste.
 
 <Callout type="info">
-  La page O3 exporte des domaines entiers. Pour exporter des éléments précis, comme les lieux d'un seul site, créez
+  Dans la Reference Application 3.8.0, la page O3 exporte des domaines entiers. Pour exporter des éléments précis, comme les lieux d'un seul site, créez
   le paquet via l'[API REST](#utiliser-lapi-rest) et listez les UUID des éléments. La page O3 enregistre des domaines
-  entiers : continuez donc à modifier ce paquet via REST.
+  entiers : continuez donc à modifier ce paquet via REST. Une version ultérieure de la page permet de choisir des éléments par
+  domaine, mais elle nécessite la version 1.1.0 ou ultérieure du module backend.
 </Callout>
 
 ## Construire et télécharger un paquet
@@ -117,7 +118,7 @@ Ces points de terminaison ne sont pas protégés contre la falsification de requ
 ## Limites
 
 - Les constructions ne peuvent pas être supprimées depuis la page O3 ni via REST. Le zip de chaque construction, ainsi qu'une copie décompressée de son contenu, reste sur le serveur sous `<app data dir>/metadataexport/packages/<uuid-du-paquet>/<construction>/`. Si l'espace disque compte, supprimez vous-même les anciens dossiers de construction sur le serveur. Le téléchargement d'une construction dont les fichiers ont disparu échoue.
-- Certains domaines qu'Initializer peut charger ne peuvent pas être exportés, notamment les formulaires Bahmni, les formulaires HTML, les correspondances de filtres de données, Liquibase, les fichiers clé-valeur JSON, les importations OCL et les dispositions.
+- Certains domaines qu'Initializer peut charger ne peuvent pas être exportés, notamment les formulaires Bahmni, les formulaires HTML, les correspondances de filtres de données, Liquibase, les fichiers clé-valeur JSON, les importations OCL, les dispositions et les rôles de prestataire.
 - Les UUID des descriptions de concepts et les noms de termes d'index ne sont pas conservés.
 - Une construction n'inclut que les dépendances des domaines que le module peut exporter.
 
