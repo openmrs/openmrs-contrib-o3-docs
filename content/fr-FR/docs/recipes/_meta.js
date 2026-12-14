@@ -7,6 +7,7 @@ export default {
   "export-metadata-packages": "Exporter des paquets de métadonnées",
   "add-a-left-panel-to-o3": "Affichage des liens de votre app dans le panneau gauche",
   "add-links-to-the-home-page-left-panel": "Ajout de liens au panneau de gauche de la page d'accueil",
+  "add-a-widget-to-the-patient-chart": "Ajout d'un widget au dossier du patient",
   "retrieve-and-post-data": "Récupérer et publier des données",
   "share-state-between-frontend-modules": "Partage de l'état entre les modules frontaux",
   "set-up-translations-in-a-frontend-module": "Configurer les traductions dans les nouveaux modules frontend",
