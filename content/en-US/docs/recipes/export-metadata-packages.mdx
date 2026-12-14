@@ -50,9 +50,10 @@ Click **Create package**.
 A build exports every item in each chosen domain, plus anything those items depend on. To edit or delete a package, click **View** on its row and use **Edit** or **Delete**. Deleting retires the package, so it no longer appears in the list.
 
 <Callout type="info">
-  The O3 page exports whole domains. To export specific items, such as a single site's locations, create the
+  In Reference Application 3.8.0, the O3 page exports whole domains. To export specific items, such as a single site's locations, create the
   package over the [REST API](#use-the-rest-api) and list the items' UUIDs. The O3 page saves whole domains, so
-  keep editing that package over REST.
+  keep editing that package over REST. A later version of the page lets you choose items per domain, but it needs
+  version 1.1.0-SNAPSHOT or later of the backend module.
 </Callout>
 
 ## Build and download a package
@@ -117,7 +118,7 @@ These endpoints aren't protected against cross-site request forgery, so only giv
 ## Limitations
 
 - Builds can't be deleted from the O3 page or over REST. Each build's zip, and an unzipped copy of its contents, stays on the server under `<app data dir>/metadataexport/packages/<package-uuid>/<build>/`. If disk space matters, remove old build folders from the server yourself. Downloading a build whose files are gone fails.
-- Some domains Initializer can load can't be exported, including Bahmni forms, HTML forms, data filter mappings, Liquibase, JSON key-value files, OCL imports and dispositions.
+- Some domains Initializer can load can't be exported, including Bahmni forms, HTML forms, data filter mappings, Liquibase, JSON key-value files, OCL imports, dispositions and provider roles.
 - Concept description UUIDs and index term names aren't preserved.
 - A build only pulls in dependencies from domains the module can export.
 
