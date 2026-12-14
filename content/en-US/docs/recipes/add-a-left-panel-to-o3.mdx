@@ -90,7 +90,7 @@ Some key things to note:
 - `useLeftNav()` also accepts an optional `mode`. `collapsed` always puts the left panel behind the menu button, and `hidden` doesn't show it at all.
 
 <Callout type="warning">
-  Don't render your own Carbon `SideNav` or `LeftNavMenu` for the slot. The app shell already renders the left panel once the page calls `useLeftNav()`, so a second side nav ends up stacked on top of it at the same position. Users would then click your copy instead of the shared left panel.
+  Don't render your own Carbon `SideNav` for the slot. The app shell already renders the left panel once the page calls `useLeftNav()`, so a second side nav ends up stacked on top of it at the same position, and users click your copy instead of the shared left panel. Rendering `LeftNavMenu` yourself doesn't work either: outside the app shell it's deprecated and renders nothing.
 </Callout>
 
 ### Step 2: Wire up the root page

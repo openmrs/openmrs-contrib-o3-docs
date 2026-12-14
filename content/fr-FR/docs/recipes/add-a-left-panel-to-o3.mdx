@@ -90,7 +90,7 @@ Points importants:
 - `useLeftNav()` accepte aussi un `mode` optionnel. `collapsed` place toujours le panneau gauche derrière le bouton de menu, et `hidden` ne l'affiche pas du tout.
 
 <Callout type="warning">
-  Ne rendez pas votre propre `SideNav` Carbon ni `LeftNavMenu` pour le slot. Le shell rend déjà le panneau gauche dès que la page appelle `useLeftNav()`, donc une deuxième side nav se retrouve empilée par-dessus, à la même position. Les utilisateurs cliqueraient alors sur votre copie au lieu du panneau gauche partagé.
+  Ne rendez pas votre propre `SideNav` Carbon pour le slot. Le shell rend déjà le panneau gauche dès que la page appelle `useLeftNav()`, donc une deuxième side nav se retrouve empilée par-dessus, à la même position, et les utilisateurs cliquent sur votre copie au lieu du panneau gauche partagé. Rendre `LeftNavMenu` vous-même ne fonctionne pas non plus: en dehors du shell, ce composant est déprécié et ne rend rien.
 </Callout>
 
 ### Étape 2: Câbler la page racine
