@@ -1,13 +1,17 @@
 import Image from "next/image";
 import { Callout, Steps } from "nextra/components";
 
-# Ajout d'un panneau gauche
+# Affichage des liens de votre app dans le panneau gauche
 
 Le [panneau gauche](https://zeroheight.com/23a080e38/p/796c6a-left-panel) permet de naviguer dans une app O3. Il est basé sur le [UI shell left panel de Carbon](https://carbondesignsystem.com/components/UI-shell-left-panel/usage/) et se place sous l'en-tête, fixé au bord gauche de la page.
 
-Ce guide utilise l'application [Bed Management](https://github.com/openmrs/openmrs-esm-patient-management/tree/main/packages/esm-bed-management-app) du monorepo O3 Patient Management comme implémentation de référence. Bed Management contient plusieurs écrans liés, ce qui en fait un bon exemple d'utilisation d'un panneau gauche au niveau d'une app.
+O3 a un seul panneau gauche, et c'est le shell de l'application qui le rend. Votre app ne rend pas son propre panneau gauche. Chaque page indique plutôt au shell quel slot d'extension afficher dans le panneau gauche tant qu'elle est montée, et les liens de ce slot proviennent d'extensions. C'est ainsi que la page d'accueil, le dossier patient et d'autres apps affichent chacun leurs propres liens dans le même panneau.
 
-## Exemple: ajouter un panneau gauche à l'app Bed Management
+Ce guide montre comment faire afficher les liens de votre app dans le panneau gauche sur les pages de votre app. Pour ajouter plutôt un lien au panneau gauche de la page d'accueil, consultez [Ajout de liens au panneau de gauche de la page d'accueil](/docs/recipes/add-links-to-the-home-page-left-panel).
+
+Ce guide utilise l'application [Bed Management](https://github.com/openmrs/openmrs-esm-patient-management/tree/main/packages/esm-bed-management-app) du monorepo O3 Patient Management comme implémentation de référence. Bed Management contient plusieurs écrans liés, ce qui en fait un bon exemple d'utilisation de liens du panneau gauche au niveau d'une app.
+
+## Exemple: afficher les liens de Bed Management dans le panneau gauche
 
 L'app Bed Management contient les écrans suivants:
 
@@ -38,19 +42,18 @@ Pour obtenir ce résultat, suivez les étapes ci-dessous:
 
 <Steps>
 
-### Étape 1: Enregistrer le panneau gauche depuis la racine de page
+### Étape 1: Enregistrer un slot de panneau gauche depuis la racine de page
 
 Commencez par mettre à jour le composant racine de l'app qui configure le routage:
 
-```tsx {3, 13-16, 20, 29} filename="src/root.component.tsx"
+```tsx {3, 15} filename="src/root.component.tsx"
 import React from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { useLeftNav, WorkspaceContainer } from "@openmrs/esm-framework";
+import { useLeftNav } from "@openmrs/esm-framework";
 import BedAdministrationTable from "./bed-administration/bed-administration-table.component";
 import BedTagAdministrationTable from "./bed-tag/bed-tag-administration-table.component";
 import BedTypeAdministrationTable from "./bed-type/bed-type-administration-table.component";
 import Home from "./home.component";
-import LeftPanel from "./left-panel/left-panel.component";
 import WardWithBeds from "./ward-with-beds/ward-with-beds.component";
 import styles from "./root.scss";
 
@@ -62,7 +65,6 @@ function Root() {
 
   return (
     <BrowserRouter basename={bedManagementBasename}>
-      <LeftPanel />
       <main className={styles.container}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -72,7 +74,6 @@ function Root() {
           <Route path="/bed-types" element={<BedTypeAdministrationTable />} />
         </Routes>
       </main>
-      <WorkspaceContainer contextKey="bed-management" />
     </BrowserRouter>
   );
 }
@@ -85,45 +86,14 @@ Points importants:
 - `useLeftNav()` enregistre le slot de navigation gauche actif tant que la page est montée, puis le désenregistre au démontage. Utilisez ce hook dans les composants de page, pas dans les composants d'extension.
 - `name` est le slot d'extension qui recevra les liens du panneau gauche. Le même nom de slot est utilisé dans `routes.json`.
 - `basePath` est le chemin de base de la SPA, `/openmrs/spa` par défaut.
-- L'app rend son propre composant `LeftPanel` au lieu de rendre `LeftNavMenu` directement. L'utilisation directe de `LeftNavMenu` en dehors de l'en-tête du shell est dépréciée dans le framework.
-- `WorkspaceContainer` garde les workspaces de Bed Management dans le contexte de cette page.
+- Dès qu'une page enregistre un slot, le shell affiche ce slot dans le panneau gauche. Sur desktop, le panneau est fixé au bord gauche de la page. Sur tablette, il s'ouvre depuis le bouton de menu de l'en-tête.
+- `useLeftNav()` accepte aussi un `mode` optionnel. `collapsed` place toujours le panneau gauche derrière le bouton de menu, et `hidden` ne l'affiche pas du tout.
 
-### Étape 2: Rendre une SideNav Carbon avec un slot d'extension
+<Callout type="warning">
+  Ne rendez pas votre propre `SideNav` Carbon ni `LeftNavMenu` pour le slot. Le shell rend déjà le panneau gauche dès que la page appelle `useLeftNav()`, donc une deuxième side nav se retrouve empilée par-dessus, à la même position. Les utilisateurs cliqueraient alors sur votre copie au lieu du panneau gauche partagé.
+</Callout>
 
-Créez un composant `LeftPanel` qui s'affiche sur les layouts desktop et fournit le slot dans lequel les extensions de liens seront rendues:
-
-```tsx filename="src/left-panel/left-panel.component.tsx"
-import React from "react";
-import { useTranslation } from "react-i18next";
-import { SideNav } from "@carbon/react";
-import { attach, ExtensionSlot, isDesktop, useLayoutType } from "@openmrs/esm-framework";
-import styles from "./left-panel.scss";
-
-attach("nav-menu-slot", "bed-management-left-panel");
-
-function LeftPanel() {
-  const { t } = useTranslation();
-  const layout = useLayoutType();
-
-  return (
-    isDesktop(layout) && (
-      <SideNav
-        aria-label={t("bedManagementLeftPanel", "Bed management left panel")}
-        className={styles.leftPanel}
-        expanded
-      >
-        <ExtensionSlot name="bed-management-left-panel-slot" />
-      </SideNav>
-    )
-  );
-}
-
-export default LeftPanel;
-```
-
-Le nom de `ExtensionSlot` doit correspondre au slot enregistré avec `useLeftNav()` et au slot utilisé par les extensions de liens dans `routes.json`.
-
-### Étape 3: Câbler la page racine
+### Étape 2: Câbler la page racine
 
 Exportez le composant racine depuis `index.ts` et enregistrez le schéma de configuration pendant le démarrage:
 
@@ -167,7 +137,7 @@ Ajoutez ensuite la route de page dans `routes.json`:
 
 Cette définition indique à O3 de rendre le lifecycle `root` lorsque vous naviguez vers `/openmrs/spa/bed-management`.
 
-### Étape 4: Ajouter les liens au panneau gauche
+### Étape 3: Ajouter les liens au panneau gauche
 
 Créez un export de lifecycle pour chaque lien:
 
@@ -264,7 +234,7 @@ export const createLeftPanelLink = (config: LinkConfig) => () => (
 
 Lorsque le dernier segment de l'URL est un UUID d'emplacement, le helper traite la section courante comme `bed-management` afin que le lien `Summary` reste actif sur les pages de détail.
 
-### Étape 5: Ajouter les extensions de liens à routes.json
+### Étape 4: Ajouter les extensions de liens à routes.json
 
 Ajoutez les exports de liens au tableau `extensions`:
 
@@ -299,7 +269,7 @@ Ajoutez les exports de liens au tableau `extensions`:
 ]
 ```
 
-### Étape 6: Essayer le résultat
+### Étape 5: Essayer le résultat
 
 Naviguez vers `/openmrs/spa/bed-management`. Vous devriez voir l'écran d'accueil de Bed Management avec le panneau gauche:
 
