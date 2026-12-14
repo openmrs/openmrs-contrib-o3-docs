@@ -107,6 +107,8 @@ The shell renders the left panel, but your app still needs to make space for it.
 
 On tablet, the panel opens over the page from the menu button, so the page doesn't need the margin there.
 
+The margin is only right in the default `normal` mode. With `collapsed` or `hidden`, the shell doesn't show the panel on desktop, so the margin leaves an empty 256px gap. If your page sets `mode`, add the margin only when it's `normal`, as the [home app](https://github.com/openmrs/openmrs-esm-patient-management/blob/main/packages/esm-home-app/src/dashboard-container/dashboard-container.component.tsx) does with its `hasLeftNav` class.
+
 <Callout type="warning">
   Don't render your own Carbon `SideNav` for the slot. The app shell already renders the left panel once the page calls `useLeftNav()`, so a second side nav ends up stacked on top of it at the same position, and users click your copy instead of the shared left panel. Rendering `LeftNavMenu` yourself doesn't work either: outside the app shell it's deprecated and renders nothing.
 </Callout>
