@@ -62,6 +62,50 @@ The repository already tracks a `docker-compose.override.yml` that Compose loads
 
 To change the set of modules permanently, list the module in `distro/distro.properties` and set its version and Maven dependency in `distro/pom.xml`, which is where the versions live, then rebuild the backend image with `docker compose build backend`. The [Set up an instance of O3](/docs/recipes/set-up-o3-instance#mise-à-jour-des-métadonnées) recipe shows the same rebuild for metadata changes.
 
+### Testing a module you're working on
+
+To try a change to a backend module with your frontend, build the module and swap your build in for the version the image ships:
+
+1. Build the module from its repository root. The OMOD ends up in `omod/target/`.
+
+   ```bash
+   mvn clean install
+   ```
+
+2. Find the file name the image uses for that module:
+
+   ```bash
+   docker compose exec backend ls /openmrs/distribution/openmrs_modules
+   ```
+
+3. Copy your build next to the compose file under that file name, and mount it over the shipped file in `docker-compose.override.yml`. For example, for the queue module:
+
+   ```bash
+   mkdir -p my-modules
+   cp ../openmrs-module-queue/omod/target/queue-*.omod my-modules/queue-3.1.0.omod
+   ```
+
+   ```yaml
+   services:
+     backend:
+       volumes:
+         - ./my-modules/queue-3.1.0.omod:/openmrs/distribution/openmrs_modules/queue-3.1.0.omod
+   ```
+
+   The file name doesn't have to match your build's version. The backend reads the version from the OMOD itself.
+
+4. Recreate the backend with `docker compose up -d backend` and wait for the startup health URL to return `200`.
+
+5. Check that your build is the one running:
+
+   ```bash
+   curl -u admin:Admin123 "http://localhost/openmrs/ws/rest/v1/module/queue?v=custom:(version,started)"
+   ```
+
+6. Point the dev server at the stack with `yarn start --backend http://localhost`, as described above, and test your change.
+
+After each rebuild, copy the new OMOD over the same file in `my-modules` and run `docker compose restart backend`. Copy it rather than mounting `omod/target/` directly: `mvn clean` deletes the file and creates a new one, and a mount of a single file doesn't follow that, so the container doesn't see the new build. To go back to the image's version, remove the mount and run `docker compose up -d backend` again.
+
 ### Resetting
 
 The database lives in the `db-data` volume and the backend's runtime files in `openmrs-data`. To start over:
@@ -119,7 +163,7 @@ The setup wizard asks for a server id, which distribution to install (choose **R
 mvn openmrs-sdk:run -DserverId=<serverId>
 ```
 
-The backend is at `http://localhost:8080/openmrs` and O3 at `http://localhost:8080/openmrs/spa`. The configuration folder for Initializer is `~/openmrs/<serverId>/configuration` and modules are in `~/openmrs/<serverId>/modules`; drop files in and restart. The database is the one you chose during setup, and `connection.url` in the server folder's `openmrs-server.properties` records which one, so connect to it with any client. `mvn openmrs-sdk:reset -DserverId=<serverId>` drops the database, deletes the server folder and runs setup again with the same distribution, and `mvn openmrs-sdk:deploy` installs a module or upgrades the distribution.
+The backend is at `http://localhost:8080/openmrs` and O3 at `http://localhost:8080/openmrs/spa`. The configuration folder for Initializer is `~/openmrs/<serverId>/configuration` and modules are in `~/openmrs/<serverId>/modules`; drop files in and restart. To test a module you're working on, run `mvn clean install` in its repository root, then `mvn openmrs-sdk:deploy -DserverId=<serverId>` from the same folder. The SDK asks whether to deploy the module from the current directory, replaces the version in the server's `modules` folder, and loads it the next time you start the server. The database is the one you chose during setup, and `connection.url` in the server folder's `openmrs-server.properties` records which one, so connect to it with any client. `mvn openmrs-sdk:reset -DserverId=<serverId>` drops the database, deletes the server folder and runs setup again with the same distribution, and `mvn openmrs-sdk:deploy` installs a module or upgrades the distribution.
 
 Point the dev server at it with the port included:
 
