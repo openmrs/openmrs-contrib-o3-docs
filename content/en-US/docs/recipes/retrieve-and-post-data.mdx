@@ -100,7 +100,7 @@ try {
 
 ## Posting data to the server
 
-Here's an example that demonstrates posting session data to the server.
+Here's an example that sets the session location by posting to the session endpoint.
 
 ```ts
 import { openmrsFetch, sessionEndpoint } from "@openmrs/esm-framework";
@@ -109,9 +109,11 @@ const abortController = new AbortController();
 
 const response = await openmrsFetch(sessionEndpoint, {
   method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
   body: {
-    username,
-    password,
+    sessionLocation: locationUuid,
   },
   signal: abortController.signal,
 });
@@ -119,7 +121,7 @@ const response = await openmrsFetch(sessionEndpoint, {
 const session = response.data;
 ```
 
-`openmrsFetch` automatically prefixes relative paths with `window.openmrsBase`, requests JSON responses by default, stringifies plain-object request bodies before sending them, and resolves to a `FetchResponse<T>` whose parsed response body is available as `response.data`. For FHIR URLs under `fhirBaseUrl`, it also adds `_summary=data` unless the URL already includes a `_summary` parameter.
+`openmrsFetch` automatically prefixes relative paths with `window.openmrsBase`, requests JSON responses by default, stringifies plain-object request bodies before sending them, and resolves to a `FetchResponse<T>` whose parsed response body is available as `response.data`. It doesn't set a `Content-Type` header for the body, so pass `"Content-Type": "application/json"` as the example does, or the session endpoint rejects the request. For FHIR URLs under `fhirBaseUrl`, it also adds `_summary=data` unless the URL already includes a `_summary` parameter. In versions after Core 11.0.0, it also does this for absolute next-page links whose origin and path match the configured FHIR base, and it leaves URLs that include an `_elements` parameter alone.
 
 It is best practice for POST requests to have an
 [AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort).
@@ -139,7 +141,7 @@ useEffect(() => {
 
 ## API Objects
 
-Some API objects are made available via React hooks (or via framework-agnostic subscriptions).
-Import the hooks and the subscription-yielding equivalents from `@openmrs/esm-framework`.
+Some API objects are made available via React hooks, with promise-returning equivalents for code outside React.
+Import both from `@openmrs/esm-framework`.
 See for example [`useVisitTypes`](https://github.com/openmrs/openmrs-esm-core/blob/main/packages/framework/esm-framework/docs/functions/useVisitTypes.md)
 and the corresponding [`getVisitTypes`](https://github.com/openmrs/openmrs-esm-core/blob/main/packages/framework/esm-framework/docs/functions/getVisitTypes.md).

@@ -15,7 +15,7 @@ qui ont besoin de partager un état entre elles.
 Dans ce cas, vous pouvez utiliser l'option
 [`@openmrs/esm-state`](https://github.com/openmrs/openmrs-esm-core/tree/main/packages/framework/esm-state)
 de `@openmrs/esm-framework`. Le cadre fournit des fonctions pour
-gérer l'état en utilisant [Zustand](https://docs.pmnd.rs/zustand/getting-started/introduction).
+gérer l'état en utilisant [Zustand](https://zustand.docs.pmnd.rs/learn/getting-started/introduction).
 
 ## Utilisation
 
@@ -60,7 +60,7 @@ function BookShelf() {
 }
 ```
 
-Il y a quelques autres façons d'utiliser les magasins dans React, par exemple en créant un abonnement dans un bloc `useEffect`, ou en utilisant `Provider` et `connect`, mais cette méthode est de loin la plus simple.
+Il y a quelques autres façons d'utiliser les magasins dans React, par exemple en créant un abonnement dans un bloc `useEffect`, mais cette méthode est de loin la plus simple.
 
 ### Autres notes
 
@@ -85,4 +85,4 @@ bookStore.setState({ books: ["A History of Global Health"] });
 
 Les global stores sont stockés en mémoire par défaut. Si un store doit survivre à un rafraîchissement du navigateur dans la même session d'onglet, passez `"sessionStorage"` comme troisième argument à `createGlobalStore()`. Le framework prend actuellement en charge les stores en mémoire et les stores adossés à `sessionStorage`.
 
-Voir la [documentation Zustand](https://docs.pmnd.rs/zustand/getting-started/introduction) pour plus d'informations sur les stores.
+Voir la [documentation Zustand](https://zustand.docs.pmnd.rs/learn/getting-started/introduction) pour plus d'informations sur les stores.

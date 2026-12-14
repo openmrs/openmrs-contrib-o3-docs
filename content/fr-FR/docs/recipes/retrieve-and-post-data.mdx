@@ -95,7 +95,7 @@ try {
 
 ## Envoyer des données au serveur
 
-Voici un exemple qui démontre l'envoi de données de session au serveur.
+Voici un exemple qui définit l'emplacement de la session en envoyant une requête POST au point de terminaison de session.
 
 ```ts
 import { openmrsFetch, sessionEndpoint } from "@openmrs/esm-framework";
@@ -104,9 +104,11 @@ const abortController = new AbortController();
 
 const response = await openmrsFetch(sessionEndpoint, {
   method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
   body: {
-    username,
-    password,
+    sessionLocation: locationUuid,
   },
   signal: abortController.signal,
 });
@@ -114,7 +116,7 @@ const response = await openmrsFetch(sessionEndpoint, {
 const session = response.data;
 ```
 
-`openmrsFetch` préfixe automatiquement les chemins relatifs avec `window.openmrsBase`, demande des réponses JSON par défaut, sérialise les corps de requête qui sont des objets simples avant de les envoyer et renvoie un `FetchResponse<T>` dont le corps de réponse analysé est disponible dans `response.data`. Pour les URL FHIR sous `fhirBaseUrl`, il ajoute aussi `_summary=data` sauf si l'URL contient déjà un paramètre `_summary`.
+`openmrsFetch` préfixe automatiquement les chemins relatifs avec `window.openmrsBase`, demande des réponses JSON par défaut, sérialise les corps de requête qui sont des objets simples avant de les envoyer et renvoie un `FetchResponse<T>` dont le corps de réponse analysé est disponible dans `response.data`. Il ne définit pas d'en-tête `Content-Type` pour le corps : passez donc `"Content-Type": "application/json"` comme dans l'exemple, sinon le point de terminaison de session rejette la requête. Pour les URL FHIR sous `fhirBaseUrl`, il ajoute aussi `_summary=data` sauf si l'URL contient déjà un paramètre `_summary`. Dans les versions postérieures à Core 11.0.0, il le fait aussi pour les liens absolus vers la page suivante dont l'origine et le chemin correspondent à la base FHIR configurée, et il laisse inchangées les URL qui contiennent un paramètre `_elements`.
 
 La meilleure pratique pour les requêtes POST est de disposer d'une fonction
 [AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort).
@@ -134,7 +136,7 @@ useEffect(() => {
 
 ## Objets de l'API
 
-Certains objets de l'API sont mis à disposition via des crochets React (ou via des abonnements agnostiques au cadre).
-Importez les hooks et les équivalents par abonnement depuis `@openmrs/esm-framework`.
+Certains objets de l'API sont mis à disposition via des hooks React, avec des équivalents qui renvoient une promesse pour le code en dehors de React.
+Importez les deux depuis `@openmrs/esm-framework`.
 Voir par exemple [`useVisitTypes`](https://github.com/openmrs/openmrs-esm-core/blob/main/packages/framework/esm-framework/docs/functions/useVisitTypes.md)
 et le correspondant [`getVisitTypes`](https://github.com/openmrs/openmrs-esm-core/blob/main/packages/framework/esm-framework/docs/functions/getVisitTypes.md).
