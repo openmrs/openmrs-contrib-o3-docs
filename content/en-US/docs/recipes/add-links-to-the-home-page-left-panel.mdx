@@ -31,7 +31,7 @@ We'll begin by making sure that the Patient Lists app is properly set up to hand
 ```tsx filename="src/root.component.tsx"
 import React, { useEffect, useRef } from "react";
 import { BrowserRouter, Route, Routes, useSearchParams } from "react-router-dom";
-import { WorkspaceContainer, launchWorkspace2 } from "@openmrs/esm-framework";
+import { launchWorkspace2 } from "@openmrs/esm-framework";
 import ListDetails from "./list-details/list-details.component";
 import ListsDashboard from "./lists-dashboard/lists-dashboard.component";
 
@@ -64,7 +64,6 @@ function RootComponent() {
         <Route path="/" element={<ListsDashboard />} />
         <Route path="/:patientListUuid" element={<ListDetails />} />
       </Routes>
-      <WorkspaceContainer contextKey="patient-lists" />
     </BrowserRouter>
   );
 }
@@ -72,7 +71,7 @@ function RootComponent() {
 export default RootComponent;
 ```
 
-This `BrowserRouter` configuration lets O3 render the Patient Lists app landing screen at `home/patient-lists` and the list details screen at `home/patient-lists/:patientListUuid`. The workspace container keeps Patient Lists workspaces scoped to this page (`WorkspaceContainer` is marked deprecated for workspace v2, but remains supported and widely used). The optional `AutoLaunchPatientListWorkspace` helper preserves compatibility with links that open the create-list workspace through query parameters.
+The home app renders this component when the URL is `/home/patient-lists`, which Step 3 sets up. Inside it, `BrowserRouter` uses `home/patient-lists` as its basename, so the landing screen renders at `home/patient-lists` and the list details screen at `home/patient-lists/:patientListUuid`. The optional `AutoLaunchPatientListWorkspace` helper preserves compatibility with links that open the create-list workspace through query parameters.
 
 ### Step 2: Add a `Patient lists` link to the left panel
 
@@ -173,8 +172,8 @@ Next, we'll need to wire up the `Patient lists` link extension to the left panel
       "component": "addPatientToPatientListMenuItem",
       "slot": "patient-actions-slot"
     }
-    // ...
-  ]
+  ],
+  // ...
 }
 ```
 
@@ -183,12 +182,12 @@ Some things to note:
 - The `component` property is set to `patientListDashboardLink`, which is the named export that we defined in the previous step.
 - The `name` property is set to `patient-lists-dashboard-link`, which is the name of the extension.
 - The `slot` property is set to `homepage-dashboard-slot`, which is the name of the slot that we want to add the extension to. This slot is where the links that are displayed on the left panel of the O3 home page are rendered.
-- The `meta` property contains the dashboard configuration that the shell can inspect:
-  - The `name` property is set to `patient-lists`, which is the path segment used in the URL.
-  - The `slot` property is set to `patient-lists-dashboard-slot`, which is the name of the slot where the Patient Lists app dashboard content will be rendered.
-  - The `title` property is set to `Patient lists`, which is human-readable dashboard metadata. The rendered link text comes from the `title` value passed to `DashboardExtension` in `dashboardMeta`.
+- The `meta` property is read by the home app, which renders the page content for each link in `homepage-dashboard-slot`:
+  - The `name` property is set to `patient-lists`. The home app matches it against the URL segment after `/home/`, so this dashboard shows at `/home/patient-lists`. Keep it the same as `path` in `dashboardMeta`, which sets where the link points. It's also the value to use in the home app's `defaultDashboardPerRole` config to make this the default dashboard for a role.
+  - The `slot` property is set to `patient-lists-dashboard-slot`. When this dashboard is active, the home app renders this slot as the page content.
+  - The `title` property is set to `Patient lists`. Nothing reads it at the moment. The link text comes from the `title` value passed to `DashboardExtension` in `dashboardMeta`.
 
-The second extension definition registers the `root` component to render in the `patient-lists-dashboard-slot` when the Patient Lists app is active.
+The second extension definition registers the `root` component in `patient-lists-dashboard-slot`, so it renders when the home app shows the Patient Lists dashboard.
 
 ### Step 4: Profit!
 
