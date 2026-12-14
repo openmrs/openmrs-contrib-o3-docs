@@ -5,7 +5,7 @@ export default {
   "create-a-distribution": "Create a distribution",
   "deploy-to-production": "Deploy O3 to production",
   "export-metadata-packages": "Export metadata packages",
-  "add-a-left-panel-to-o3": "Add a left panel to O3",
+  "add-a-left-panel-to-o3": "Show your app's links in the left panel",
   "add-links-to-the-home-page-left-panel": "Add links to the home page left panel",
   "retrieve-and-post-data": "Retrieve and post data",
   "share-state-between-frontend-modules": "Share state between frontend modules",

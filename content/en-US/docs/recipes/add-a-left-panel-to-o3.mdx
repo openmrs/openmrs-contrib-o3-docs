@@ -1,13 +1,17 @@
 import Image from "next/image";
 import { Callout, Steps } from "nextra/components";
 
-# Adding a left panel
+# Showing your app's links in the left panel
 
 The [left panel](https://zeroheight.com/23a080e38/p/796c6a-left-panel) provides navigation within an app in O3. It is based on Carbon's [UI shell left panel](https://carbondesignsystem.com/components/UI-shell-left-panel/usage/) and is positioned below the header, fixed to the left edge of the page.
 
-This guide uses the [Bed Management app](https://github.com/openmrs/openmrs-esm-patient-management/tree/main/packages/esm-bed-management-app) from the O3 Patient Management monorepo as the reference implementation. Bed Management has several closely related screens, so it is a good example of when an app-level left panel is useful.
+O3 has a single left panel, and the app shell renders it. Your app doesn't render a left panel of its own. Instead, each page tells the shell which extension slot to show in the left panel while the page is mounted, and the links in that slot come from extensions. That's how the home page, the patient chart, and other apps each show their own links in the same panel.
 
-## Example: Adding a left panel to the Bed Management app
+This guide shows how to make the left panel show your app's links on your app's pages. To add a link to the home page left panel instead, see [Adding links to the home page left panel](/docs/recipes/add-links-to-the-home-page-left-panel).
+
+This guide uses the [Bed Management app](https://github.com/openmrs/openmrs-esm-patient-management/tree/d9ad13d6f14350e3614886fe5c8eb4af00ec1aa3/packages/esm-bed-management-app) from the O3 Patient Management monorepo as the reference implementation. Bed Management has several closely related screens, so it is a good example of when app-level left panel links are useful.
+
+## Example: Showing Bed Management links in the left panel
 
 The Bed Management app has these screens:
 
@@ -38,19 +42,18 @@ To achieve this, follow the steps below:
 
 <Steps>
 
-### Step 1: Register the left panel from the page root
+### Step 1: Register a left panel slot from the page root
 
 Begin by updating the app root component that sets up routing:
 
-```tsx {3, 13-16, 20, 29} filename="src/root.component.tsx"
+```tsx {3, 15} filename="src/root.component.tsx"
 import React from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { useLeftNav, WorkspaceContainer } from "@openmrs/esm-framework";
+import { useLeftNav } from "@openmrs/esm-framework";
 import BedAdministrationTable from "./bed-administration/bed-administration-table.component";
 import BedTagAdministrationTable from "./bed-tag/bed-tag-administration-table.component";
 import BedTypeAdministrationTable from "./bed-type/bed-type-administration-table.component";
 import Home from "./home.component";
-import LeftPanel from "./left-panel/left-panel.component";
 import WardWithBeds from "./ward-with-beds/ward-with-beds.component";
 import styles from "./root.scss";
 
@@ -62,7 +65,6 @@ function Root() {
 
   return (
     <BrowserRouter basename={bedManagementBasename}>
-      <LeftPanel />
       <main className={styles.container}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -72,7 +74,6 @@ function Root() {
           <Route path="/bed-types" element={<BedTypeAdministrationTable />} />
         </Routes>
       </main>
-      <WorkspaceContainer contextKey="bed-management" />
     </BrowserRouter>
   );
 }
@@ -85,45 +86,34 @@ Some key things to note:
 - `useLeftNav()` registers the active left-nav slot with O3 while the page is mounted, and unregisters it when the page unmounts. Use this hook from page components, not extension components.
 - `name` is the extension slot that will receive the left-panel links. This same slot name is used in `routes.json`.
 - `basePath` is the SPA base path, `/openmrs/spa` by default.
-- The app renders its own `LeftPanel` component instead of rendering `LeftNavMenu` directly. Direct use of `LeftNavMenu` outside the shell header is deprecated in the framework.
-- `WorkspaceContainer` keeps Bed Management workspaces scoped to this page. It is marked deprecated (no longer needed with workspace v2) but remains supported and widely used.
+- Once a page registers a slot and at least one extension is assigned to it, the app shell shows that slot in the left panel. You won't see the panel until you add the link extensions in Step 4. On desktop, the panel is fixed to the left edge of the page. On tablet, it opens from the menu button in the header.
+- `useLeftNav()` also accepts an optional `mode`. `collapsed` always puts the left panel behind the menu button, and `hidden` doesn't show it at all.
 
-### Step 2: Render a Carbon side nav with an extension slot
+The shell renders the left panel, but your app still needs to make space for it. On desktop the panel is fixed over the left edge of the page, so give the page container a left margin of `--omrs-sidenav-width`, the panel's width set by the framework:
 
-Create a `LeftPanel` component that renders on desktop layouts and provides the slot where the link extensions will appear:
+```scss {9-11} filename="src/root.scss"
+@use "@carbon/colors";
+@use "@carbon/layout";
 
-```tsx filename="src/left-panel/left-panel.component.tsx"
-import React from "react";
-import { useTranslation } from "react-i18next";
-import { SideNav } from "@carbon/react";
-import { attach, ExtensionSlot, isDesktop, useLayoutType } from "@openmrs/esm-framework";
-import styles from "./left-panel.scss";
-
-attach("nav-menu-slot", "bed-management-left-panel");
-
-function LeftPanel() {
-  const { t } = useTranslation();
-  const layout = useLayoutType();
-
-  return (
-    isDesktop(layout) && (
-      <SideNav
-        aria-label={t("bedManagementLeftPanel", "Bed management left panel")}
-        className={styles.leftPanel}
-        expanded
-      >
-        <ExtensionSlot name="bed-management-left-panel-slot" />
-      </SideNav>
-    )
-  );
+.container {
+  background-color: colors.$white-0;
+  height: calc(100vh - layout.$spacing-09);
 }
 
-export default LeftPanel;
+:global(.omrs-breakpoint-gt-tablet) .container {
+  margin-left: var(--omrs-sidenav-width);
+}
 ```
 
-The `ExtensionSlot` name must match the slot registered with `useLeftNav()` and the slot used by the link extensions in `routes.json`.
+On tablet, the panel opens over the page from the menu button, so the page doesn't need the margin there.
 
-### Step 3: Wire up the root page
+The margin is only right in the default `normal` mode. With `collapsed` or `hidden`, the shell doesn't show the panel on desktop, so the margin leaves an empty 256px gap. If your page sets `mode`, add the margin only when it's `normal`, as the [home app](https://github.com/openmrs/openmrs-esm-patient-management/blob/main/packages/esm-home-app/src/dashboard-container/dashboard-container.component.tsx) does with its `hasLeftNav` class.
+
+<Callout type="warning">
+  Don't render your own Carbon `SideNav` for the slot. The app shell already renders the left panel once the page calls `useLeftNav()`, so a second side nav ends up stacked on top of it at the same position, and users click your copy instead of the shared left panel. Rendering `LeftNavMenu` yourself doesn't work either: outside the app shell it's deprecated and renders nothing.
+</Callout>
+
+### Step 2: Wire up the root page
 
 Export the root component from `index.ts` and register any configuration schema during startup:
 
@@ -167,7 +157,7 @@ Then add the page route to `routes.json`:
 
 This page definition tells O3 to render the `root` lifecycle when you navigate to `/openmrs/spa/bed-management`.
 
-### Step 4: Add links to the left panel
+### Step 3: Add links to the left panel
 
 Create one lifecycle export for each link:
 
@@ -264,7 +254,7 @@ export const createLeftPanelLink = (config: LinkConfig) => () => (
 
 When the last URL segment is a location UUID, the helper treats the current section as `bed-management` so the `Summary` link remains active on location detail pages.
 
-### Step 5: Add the link extensions to routes.json
+### Step 4: Add the link extensions to routes.json
 
 Add the link exports to the `extensions` array:
 
@@ -299,7 +289,7 @@ Add the link exports to the `extensions` array:
 ]
 ```
 
-### Step 6: Try it out
+### Step 5: Try it out
 
 Navigate to `/openmrs/spa/bed-management`. You should see the Bed Management landing screen with the left panel:
 
