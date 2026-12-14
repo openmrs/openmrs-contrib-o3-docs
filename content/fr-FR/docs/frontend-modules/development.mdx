@@ -238,6 +238,8 @@ yarn start --backend "https://emr-v2.test.icrc.org/" --add-cookie "MRHSession=12
 
 Le cookie doit être obtenu par vous et dépend fortement du backend utilisé. Utilisez `npx openmrs start` avec les mêmes options lorsque vous avez seulement besoin de lancer l'app shell en dehors d'un dépôt de module frontend.
 
+Pour développer contre un backend qui tourne sur votre propre machine, consultez [Exécuter un backend local](/docs/backend/local-backend).
+
 ## Dois-je écrire des tests?
 
 Oui, absolument. Les modules React actuels utilisent généralement [Vitest](https://vitest.dev/) et [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) pour les tests de composants, même si certains dépôts plus anciens utilisent encore [Jest](https://jestjs.io/). Consultez le `package.json` du module pour voir quel runner est configuré. Voir le guide de [tests unitaires et d'intégration](/docs/frontend-modules/unit-and-integration-testing) et le guide de [tests de bout en bout](/docs/frontend-modules/end-to-end-testing) pour plus d'informations. Envisagez aussi d'ajouter des tests E2E pour les workflows importants. Lire les tests voisins dans la base de code est souvent le moyen le plus rapide d'aligner vos tests sur les conventions du dépôt.
