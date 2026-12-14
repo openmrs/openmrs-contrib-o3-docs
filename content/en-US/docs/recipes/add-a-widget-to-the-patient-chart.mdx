@@ -169,12 +169,13 @@ export const recentEncountersDashboardLink =
     createDashboard({
       path: "recent-encounters",
       title: "recentEncounters",
+      icon: "omrs-icon-document",
     }),
     options,
   );
 ```
 
-The link passes `title` to `t()`, so it has to be a translation key from your module, not the English text. The comment marker makes sure the extraction script adds that key to `translations/en.json`.
+The link passes `title` to `t()`, so it has to be a translation key from your module, not the English text. `icon` is optional and takes an icon ID from the framework's icon set, like the chart's other links. The comment marker makes sure the extraction script adds that key to `translations/en.json`.
 
 Then register the link in the chart's left nav slot, and add the widget to the new dashboard's slot:
 

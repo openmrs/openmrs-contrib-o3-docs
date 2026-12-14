@@ -170,12 +170,13 @@ export const recentEncountersDashboardLink =
     createDashboard({
       path: "recent-encounters",
       title: "recentEncounters",
+      icon: "omrs-icon-document",
     }),
     options,
   );
 ```
 
-Le lien passe `title` à `t()` : ce doit donc être une clé de traduction de votre module, et non le texte anglais. Le commentaire garantit que le script d'extraction ajoute cette clé à `translations/en.json`.
+Le lien passe `title` à `t()` : ce doit donc être une clé de traduction de votre module, et non le texte anglais. `icon` est facultatif et prend un identifiant d'icône du jeu d'icônes du framework, comme les autres liens du dossier. Le commentaire garantit que le script d'extraction ajoute cette clé à `translations/en.json`.
 
 Enregistrez ensuite le lien dans le slot de navigation de gauche du dossier, et ajoutez le widget au slot du nouveau tableau de bord :
 
