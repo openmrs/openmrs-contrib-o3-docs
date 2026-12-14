@@ -15,7 +15,7 @@ that need to share state with each other.
 In these cases you can use the
 [`@openmrs/esm-state`](https://github.com/openmrs/openmrs-esm-core/tree/main/packages/framework/esm-state)
 features of `@openmrs/esm-framework`. The framework provides functions for
-managing state using [Zustand](https://docs.pmnd.rs/zustand/getting-started/introduction).
+managing state using [Zustand](https://zustand.docs.pmnd.rs/learn/getting-started/introduction).
 
 ## Usage
 
@@ -61,7 +61,7 @@ function BookShelf() {
 ```
 
 There are a few other ways that you can use stores in React, such as by creating
-a subscription in a `useEffect` block, or by using `Provider` and `connect`, but
+a subscription in a `useEffect` block, but
 this method is by far the simplest.
 
 ### Other notes
@@ -87,5 +87,5 @@ bookStore.setState({ books: ["A History of Global Health"] });
 
 Global stores are in memory by default. If a store needs to survive a browser refresh within the same tab session, pass `"sessionStorage"` as the third argument to `createGlobalStore()`. The framework currently supports in-memory stores and session-storage-backed stores.
 
-See the [Zustand docs](https://docs.pmnd.rs/zustand/getting-started/introduction) for more
+See the [Zustand docs](https://zustand.docs.pmnd.rs/learn/getting-started/introduction) for more
 information about stores.

@@ -30,7 +30,7 @@ This recipe covers the mechanics of wiring up translations. For the rules on aut
 
 The framework provides a set of *core translations* that are used in many frontend modules. These can be used with the [`getCoreTranslation`](https://github.com/openmrs/openmrs-esm-core/blob/main/packages/framework/esm-framework/docs/functions/getCoreTranslation.md) function. This function takes a core translation key, an optional default value, and optional i18next interpolation options. A TypeScript type error is shown if the provided key is not valid.
 
-The valid core translation keys are defined by the [CoreTranslationKey](https://github.com/openmrs/openmrs-esm-core/blob/main/packages/framework/esm-translations/src/index.ts#L53) type, which is generated from the `coreTranslations` map. These include common keys used in many apps, such as `cancel`, `confirm`, `female`, and `other`. The corresponding translation JSON files themselves live in the [esm-translations](https://github.com/openmrs/openmrs-esm-core/tree/main/packages/framework/esm-translations/translations) app.
+The valid core translation keys are defined by the [CoreTranslationKey](https://github.com/openmrs/openmrs-esm-core/blob/main/packages/framework/esm-translations/src/index.ts#L63) type, which is generated from the `coreTranslations` map. These include common keys used in many apps, such as `cancel`, `confirm`, `female`, and `other`. The corresponding translation JSON files themselves live in the [esm-translations](https://github.com/openmrs/openmrs-esm-core/tree/main/packages/framework/esm-translations/translations) package.
 
 ```ts
 import { getCoreTranslation } from "@openmrs/esm-framework";
