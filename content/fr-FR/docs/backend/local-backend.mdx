@@ -138,7 +138,7 @@ LIMIT 20;
 
 The tables join on integer ids, while the APIs and the frontend use UUIDs, so most queries start by finding the row whose `uuid` matches. Remember to filter out voided and retired rows, as the APIs do. [Data model](/docs/backend/data-model) explains what the main objects are.
 
-If you'd rather use a GUI client, publish the port by adding `ports: ["3306:3306"]` to the `db` service in `docker-compose.override.yml`.
+If you'd rather use a GUI client, add `ports: ["127.0.0.1:3306:3306"]` to the `db` service in `docker-compose.override.yml`. This publishes the port on localhost only. Connect to `127.0.0.1` on port `3306`.
 
 <Callout emoji="⚠️" type="warning">
   **Read, don't write**: changes made directly in the database skip the validation and privilege checks in the service layer, and won't show up for objects the backend caches, such as concepts and global properties, until it restarts. Initializer also won't notice them, because it only reloads files whose checksum has changed, apart from the `dispositions` and `jsonkeyvalues` domains. Make changes through the API, the admin UI or a metadata file instead.
