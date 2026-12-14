@@ -12,7 +12,7 @@ This guide walks you through creating an O3 distribution from start to finish, i
 
 Before you begin, ensure you have:
 
-- **Node.js** version 20.11 or later installed. The reference application frontend Dockerfile currently uses Node 22. We recommend using [nvm](https://github.com/nvm-sh/nvm) or [fnm](https://github.com/Schniz/fnm) to manage Node.js versions.
+- **Node.js** version 22 or later installed. We recommend using [nvm](https://github.com/nvm-sh/nvm) or [fnm](https://github.com/Schniz/fnm) to manage Node.js versions.
 - **npm** (comes with Node.js) - You'll use this to run the `openmrs` CLI tool via `npx`
 - **An OpenMRS backend** - You'll need a running OpenMRS backend to connect your distribution to (for testing and production)
 
@@ -61,6 +61,8 @@ Create a `spa-assemble-config.json` file that defines which frontend modules to 
 {
   "publicUrl": ".",
   "frontendModules": {
+    "@openmrs/esm-login-app": "latest",
+    "@openmrs/esm-primary-navigation-app": "latest",
     "@openmrs/esm-patient-chart-app": "latest",
     "@openmrs/esm-patient-registration-app": "latest",
     "@openmrs/esm-home-app": "latest"
@@ -68,6 +70,9 @@ Create a `spa-assemble-config.json` file that defines which frontend modules to 
   "frontendModuleExcludes": []
 }
 ```
+
+The production app shell doesn't bundle any apps, so include `@openmrs/esm-login-app` and
+`@openmrs/esm-primary-navigation-app` to get the login page and the navigation bar.
 
 ### Step 3: Create the build configuration
 
@@ -109,18 +114,17 @@ Verify the build succeeded by checking that `./spa/index.html` exists.
 Test your distribution using a simple HTTP server:
 
 ```bash
-cd ./spa
-python3 -m http.server 8080
+mkdir -p preview/openmrs
+cp -R ./spa preview/openmrs/
+python3 -m http.server -d preview 8080
 ```
 
-Then open the URL that matches how the files are being served. A plain `python3 -m http.server` from `./spa` serves the
-directory at the web root, so it is only a good quick smoke test when the build uses `"spaPath": "/"`; in that case,
-open `http://localhost:8080/`. If your build uses the sample `"spaPath": "/openmrs/spa/"`, use a web server or proxy
-that maps `/openmrs/spa/` to the built `./spa` directory, such as the nginx example below.
+The server has to serve the files at the `spaPath` they were built for, so this copies `./spa` to `preview/openmrs/spa`
+to match the sample `"spaPath": "/openmrs/spa/"`. Then open `http://localhost:8080/openmrs/spa/`.
 
 **Note**: For the SPA to fully function, you'll need to:
-- Serve it behind a proxy that forwards API requests to your OpenMRS backend
-- Or configure CORS on your backend to allow requests from `http://localhost:8080`
+- Serve it behind a proxy that forwards API requests to your OpenMRS backend, such as the nginx example below
+- Or set `apiUrl` to your backend's absolute URL and configure CORS on the backend to allow requests from `http://localhost:8080`
 
 ### Step 7: Deploy
 
@@ -175,7 +179,7 @@ openmrs build --build-config spa-build-config.json --target ./spa
 
 ## Customizing the Import Map
 
-By building the app shell you'll already get a rudimentary version of an import map, which can be used for development purposes. Generally, however, you should provide your own.
+`openmrs build` doesn't write an import map. It points the app shell at `importmap.json` under the SPA path, or at the import map you pass with `importmap`, so you need to provide one.
 
 An import map can also be specified as a URL. For instance, for the development instance at `dev3.openmrs.org` we have [https://dev3.openmrs.org/openmrs/spa/importmap.json](https://dev3.openmrs.org/openmrs/spa/importmap.json). The contents of this import map are updated once an update to any official frontend module has been pushed. Thus, while this import map may be useful for development, it should be considered unstable. Avoid this for your distribution or any application that should not break unexpectedly.
 
@@ -194,7 +198,7 @@ You can also specify additional options:
 - `--fresh`: Clean the output directory before the run
 - `--manifest`: Output a manifest file with version information
 - `--mode config`: Use config file mode. Without this option, the CLI starts the interactive survey flow.
-- `--ensure-entrypoints`: Fail the run if a frontend module is missing its `routes.json`, has a `routes.json` that can't be parsed, or is missing the JavaScript entrypoint its import map entry points at. This is on by default from Core v11. Pass `--no-ensure-entrypoints` to report these problems as warnings instead.
+- `--ensure-entrypoints`: Fail the run if a frontend module is missing its `routes.json`, has a `routes.json` that can't be parsed, or is missing the JavaScript entrypoint its import map entry points at. Added in Core v11, where it's on by default. Pass `--no-ensure-entrypoints` to report these problems as warnings instead.
 - `--application-version <version>`: Record your distribution's version in the routes registry (Core v11 and later). The app shell exposes it as `window.applicationVersion`, and the navigation bar and login page display it. The special value `prerelease` shows a translated "Prerelease" label instead, or "Local Build" when the app shell itself is a local build.
 
 The file may look as follows:
@@ -210,13 +214,12 @@ The file may look as follows:
 }
 ```
 
-The `frontendModuleExcludes` array allows you to exclude specific modules that might be included as dependencies of other modules. This is useful when you want to remove a module that would otherwise be included automatically.
+The `frontendModuleExcludes` array removes modules added by an earlier config file when you pass `--config` more than once, for example to drop a module from a base config in a site-specific override. It has no effect on the modules listed in the same file, and `openmrs assemble` never adds modules as dependencies of other modules.
 
 <Callout emoji="ℹ️" type="info">
   **Note**: `frontendModuleExcludes` is the property consumed by the
   `openmrs assemble` command. Some older distribution config files may contain
-  `excludedFrontendModules`, but that property does not remove dependency
-  modules during CLI assembly.
+  `excludedFrontendModules`, which the CLI ignores.
 </Callout>
 
 The `publicUrl` may be important for later. If the gathered resources are placed (and served) in the same folder as the SPA resources then `.` is good. If they are uploaded to say a CDN, then the (base) URL of the CDN should be defined.
@@ -273,8 +276,10 @@ The `spa-build-config.json` file should include:
 - `supportOffline`: Whether to enable offline support via service worker (Core v10 and earlier). Core v11 removed offline support and ignores this property.
 
 The OpenMRS CLI reads `spa-build-config.json` as literal JSON. It does not expand shell environment variables inside
-this file during `openmrs build`. If you are building static files directly, put the final URLs in the JSON file or pass
-the corresponding CLI options.
+this file during `openmrs build`. If you are building static files directly, put the final URLs in the JSON file. For
+`spaPath`, `apiUrl`, and `configUrls`, values in the file take precedence over CLI options, so to pass them on the
+command line, remove them from the file. For `importmap`, `routes`, and `defaultLocale`, the CLI options take
+precedence.
 
 The Reference Application distribution intentionally uses placeholder values such as `$SPA_PATH`, `$API_URL`, and
 `$SPA_CONFIG_URLS` because its frontend Docker container replaces those placeholders at startup:
@@ -376,7 +381,7 @@ server {
 
 The basic nginx example above serves every file uncompressed. To serve the `.br` and `.gz` files that `openmrs build` writes, nginx needs to pick the right file for each request based on the browser's `Accept-Encoding` header and set the matching `Content-Encoding` and `Vary` headers.
 
-The Reference Application's [frontend nginx.conf](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/nginx.conf) does this using only core nginx directives, so it works with the stock `nginx:alpine` image. It prefers brotli, falls back to gzip, and then to the uncompressed file. It does this for `.js`, CSS, JSON and SVG files. It serves `index.html`, and `.mjs` and `.cjs` files, uncompressed. It also caches `.js` files and the main styleguide stylesheet for a year, and asks browsers to revalidate other CSS, JSON and SVG files. We recommend starting from that file rather than writing your own.
+The Reference Application's [frontend nginx.conf](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/nginx.conf) does this using only core nginx directives, so it works with the stock `nginx:alpine` image. It prefers brotli, falls back to gzip, and then to the uncompressed file. It does this for `.js`, CSS, JSON and SVG files. It serves `index.html`, and `.mjs` and `.cjs` files, uncompressed. It also caches `.js` files and the main styleguide stylesheet for a year, and asks browsers to revalidate other CSS, JSON and SVG files. We recommend starting from that file rather than writing your own. It serves the SPA at `/` and expects a proxy in front of it, like the Reference Application gateway, that strips `/openmrs/spa/` from requests and forwards `/openmrs` to the backend.
 
 ### Testing Locally
 
@@ -384,11 +389,12 @@ To test your distribution locally, you can:
 
 1. **Use a simple HTTP server**:
    ```bash
-   cd ./spa
-   python3 -m http.server 8080
+   mkdir -p preview/openmrs
+   cp -R ./spa preview/openmrs/
+   python3 -m http.server -d preview 8080
    ```
-   This serves the contents of `./spa` at `http://localhost:8080/`. Use it with a build whose `spaPath` is `/`, or switch
-   to nginx/Docker when you need to preserve a nested path such as `/openmrs/spa/`.
+   This serves the build at `http://localhost:8080/openmrs/spa/`, matching a build whose `spaPath` is `/openmrs/spa/`.
+   Change the folder to match your `spaPath`.
 
 2. **Use the `openmrs start` command** for development (though this uses a default import map, not your custom one).
 
