@@ -64,7 +64,7 @@ Assurez-vous d'avoir:
 
 #### Étape 2: Configurer Docker Compose
 
-Créez un fichier `docker-compose.yml` basé sur l'application de référence:
+Créez un fichier `docker-compose.yml` basé sur l'application de référence. Si vous utilisez Let's Encrypt, copiez aussi le fichier [`docker-compose.ssl.yml`](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/docker-compose.ssl.yml) de l'application de référence à côté, car le fichier `.env` de l'étape 3 l'ajoute via `COMPOSE_FILE`.
 
 ```yaml
 services:
@@ -98,8 +98,8 @@ services:
       - db
     environment:
       OMRS_CONFIG_MODULE_WEB_ADMIN: "true"
-      OMRS_CONFIG_AUTO_UPDATE_DATABASE: "false"
-      OMRS_CONFIG_CREATE_TABLES: "false"
+      OMRS_CONFIG_AUTO_UPDATE_DATABASE: "true"
+      OMRS_CONFIG_CREATE_TABLES: "true"
       OMRS_CONFIG_CONNECTION_SERVER: db
       OMRS_CONFIG_CONNECTION_DATABASE: openmrs
       OMRS_CONFIG_CONNECTION_USERNAME: ${OMRS_DB_USER:-openmrs}
@@ -136,10 +136,13 @@ volumes:
 **Remarque**: le port 443 (HTTPS) n'est exposé que lorsque vous utilisez le fichier compose SSL (`docker-compose.ssl.yml`). La configuration de base n'expose que le port 80. Le README de l'application de référence recommande de définir `COMPOSE_FILE=docker-compose.yml:docker-compose.ssl.yml` dans `.env` afin que toutes les commandes Compose incluent automatiquement l'overlay SSL.
 </Callout>
 
-Le fichier `docker-compose.yml` de l'application de référence définit `OMRS_CONFIG_AUTO_UPDATE_DATABASE: "true"` et
-`OMRS_CONFIG_CREATE_TABLES: "true"` afin que les environnements de démonstration et QA puissent se préparer
-automatiquement. En production, gardez ces valeurs à `false` après avoir préparé la base de données avec votre processus
-contrôlé de configuration et de migration.
+Gardez `OMRS_CONFIG_CREATE_TABLES` et `OMRS_CONFIG_AUTO_UPDATE_DATABASE` à `"true"` pour le premier démarrage. Le
+backend ne crée ses tables dans une base de données vide que si `OMRS_CONFIG_CREATE_TABLES` vaut `true` : une nouvelle
+installation avec cette valeur à `false` ne termine pas son démarrage. Après la première installation, le backend
+lit `auto_update_database` dans `openmrs-runtime.properties`, dans le volume `openmrs-data`, et modifier ces variables
+n'a donc plus d'effet. Pour désactiver ensuite les mises à jour automatiques de la base de données, définissez
+`OMRS_EXTRA_AUTO__UPDATE__DATABASE: "false"`. Les mises à jour du backend qui modifient la base de données nécessitent
+alors une mise à jour manuelle de la base.
 
 #### Étape 3: Configurer les variables d'environnement
 
@@ -230,7 +233,10 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 Cette image simple sert des fichiers déjà construits. Si vous voulez des remplacements d'environnement au runtime comme
 dans l'application de référence pour `$SPA_PATH`, `$API_URL` ou `$SPA_CONFIG_URLS`, ajoutez un entrypoint comme le
 `startup.sh` frontend de l'application de référence qui exécute `envsubst`, ou construisez la SPA avec les valeurs
-finales dans `spa-build-config.json`.
+finales dans `spa-build-config.json`. Ce script a aussi besoin de `sponge` : installez-le avec
+`RUN apk add --no-cache moreutils` et lancez le script avec `CMD ["/usr/local/bin/startup.sh"]`, comme le fait le
+[Dockerfile](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/Dockerfile) frontend de
+l'application de référence.
 
 Pour le `nginx.conf` lui-même, partez du [nginx.conf frontend](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/nginx.conf) de l'application de référence. À partir de Core v11, `openmrs build` écrit des copies précompressées `.br` et `.gz` des assets du frontend, et cette configuration les sert avec les bons en-têtes. Consultez [Servir les fichiers précompressés](/docs/recipes/create-a-distribution#servir-les-fichiers-précompressés) pour plus de détails.
 
@@ -258,15 +264,22 @@ Le conteneur frontend nécessite ces variables d'environnement:
 
 Variables d'environnement backend importantes:
 
-- **`OMRS_CONFIG_CONNECTION_SERVER`** - nom d'hôte de la base de données.
-- **`OMRS_CONFIG_CONNECTION_DATABASE`** - nom de la base de données.
-- **`OMRS_CONFIG_CONNECTION_USERNAME`** - utilisateur de la base de données.
-- **`OMRS_CONFIG_CONNECTION_PASSWORD`** - mot de passe de la base de données.
-- **`OMRS_CONFIG_AUTO_UPDATE_DATABASE`** - mettez `false` en production.
-- **`OMRS_CONFIG_CREATE_TABLES`** - mettez `false` en production.
+- **`OMRS_DB_HOSTNAME`** - nom d'hôte de la base de données.
+- **`OMRS_DB_NAME`** - nom de la base de données.
+- **`OMRS_DB_USERNAME`** - utilisateur de la base de données.
+- **`OMRS_DB_PASSWORD`** - mot de passe de la base de données.
+- **`OMRS_CREATE_TABLES`** - crée les tables dans une base de données vide. Laissez `true` pour la première installation.
+- **`OMRS_AUTO_UPDATE_DATABASE`** - applique les mises à jour de la base de données au démarrage. N'est lu qu'à la première installation.
+- **`OMRS_ADMIN_USER_PASSWORD`** - mot de passe de l'utilisateur `admin`. Vaut `Admin123` par défaut : définissez-le avant le premier démarrage.
+- **`OMRS_MODULE_WEB_ADMIN`** - permet aux administrateurs d'installer et de supprimer des modules depuis l'interface web. Mettez `false` avant le premier démarrage en production.
+
+Le fichier compose de l'application de référence utilise les anciens noms `OMRS_CONFIG_*`, comme
+`OMRS_CONFIG_CONNECTION_SERVER`. Ils fonctionnent toujours comme alias obsolètes des noms ci-dessus.
+Lorsque les deux sont définis, la valeur `OMRS_CONFIG_*` l'emporte : modifiez donc la variable que votre fichier compose utilise déjà.
 
 <Callout emoji="💡" type="info">
-En production, désactivez les mises à jour automatiques de base de données et la création de tables. Elles doivent être gérées par des migrations contrôlées.
+Pour gérer vous-même les mises à jour de la base de données après la première installation, mettez
+`OMRS_EXTRA_AUTO__UPDATE__DATABASE` à `false`, comme décrit à l'[étape 2](#étape-2-configurer-docker-compose).
 </Callout>
 
 ## Configuration SSL/HTTPS
@@ -295,6 +308,15 @@ Avant la mise en production, testez avec l'environnement staging de Let's Encryp
 
 ```bash
 SSL_MODE=prod SSL_STAGING=true docker compose up -d
+```
+
+Le conteneur certbot conserve un certificat existant et se contente de le renouveler. Supprimez donc le certificat de
+staging avant la mise en production:
+
+```bash
+docker compose down
+docker volume rm "$(docker compose config | awk '/^name:/{print $2}')_letsencrypt-data"
+docker compose up -d
 ```
 
 ### Profils de certificat et certificats pour adresses IP
@@ -379,7 +401,7 @@ services:
 **Sauvegardes automatisées:**
 
 ```bash
-# Create backup script
+# backup-database.sh
 #!/bin/bash
 OMRS_DB_USER=${OMRS_DB_USER:-openmrs}
 OMRS_DB_PASSWORD=${OMRS_DB_PASSWORD:-openmrs}
@@ -406,11 +428,14 @@ docker compose exec -T db mysql -u${OMRS_DB_USER} -p${OMRS_DB_PASSWORD} openmrs 
 Sauvegarder les volumes Docker:
 
 ```bash
-# Backup volume (ensure container is running or use volume name)
-docker run --rm -v openmrs-data:/data -v $(pwd):/backup alpine tar czf /backup/openmrs-data-backup.tar.gz -C /data .
+# Compose prefixes volume names with the project name
+OPENMRS_DATA_VOLUME="$(docker compose config | awk '/^name:/{print $2}')_openmrs-data"
 
-# Restore volume
-docker run --rm -v openmrs-data:/data -v $(pwd):/backup alpine sh -c "cd /data && tar xzf /backup/openmrs-data-backup.tar.gz"
+# Back up the volume
+docker run --rm -v "$OPENMRS_DATA_VOLUME":/data -v "$(pwd)":/backup alpine tar czf /backup/openmrs-data-backup.tar.gz -C /data .
+
+# Restore the volume
+docker run --rm -v "$OPENMRS_DATA_VOLUME":/data -v "$(pwd)":/backup alpine sh -c "cd /data && tar xzf /backup/openmrs-data-backup.tar.gz"
 ```
 
 ## Bonnes pratiques de sécurité
@@ -418,12 +443,14 @@ docker run --rm -v openmrs-data:/data -v $(pwd):/backup alpine sh -c "cd /data &
 ### 1. Utiliser des mots de passe forts
 
 - Générez des mots de passe forts et uniques pour les utilisateurs de base de données.
+- Définissez `OMRS_ADMIN_USER_PASSWORD` avant le premier démarrage, sinon le mot de passe `admin` vaut `Admin123` par défaut.
 - Utilisez des gestionnaires de mots de passe ou des outils de gestion de secrets.
 - Faites une rotation régulière des mots de passe.
 
 ### 2. Limiter l'exposition réseau
 
 - N'exposez que les ports nécessaires, 80 et 443.
+- Mettez `OMRS_CONFIG_MODULE_WEB_ADMIN` à `"false"` avant le premier démarrage, pour que les modules ne puissent pas être installés ou supprimés depuis l'interface web.
 - Utilisez des règles de pare-feu pour restreindre l'accès.
 - Envisagez un VPN ou un réseau privé pour l'accès backend.
 
@@ -459,8 +486,7 @@ Pour les déploiements à fort trafic:
 
 1. **Load balancer** - utilisez un load balancer, par exemple nginx, HAProxy ou un load balancer cloud, devant plusieurs instances gateway.
 2. **Réplication de base de données** - mettez en place des réplicas de lecture.
-3. **Cache** - implémentez Redis ou Memcached pour les sessions et les données.
-4. **CDN** - utilisez un CDN pour les assets frontend statiques.
+3. **CDN** - utilisez un CDN pour les assets frontend statiques.
 
 ### Scalabilité verticale
 
@@ -643,7 +669,7 @@ Après un déploiement en production, effectuez ces vérifications:
 
 **Vérifier la connectivité de la base de données:**
 ```bash
-docker compose exec backend curl http://localhost:8080/openmrs/ws/rest/v1/systeminformation
+docker compose exec backend curl -u admin:<password> http://localhost:8080/openmrs/ws/rest/v1/systeminformation
 ```
 
 **Vérifier les tables critiques:**
@@ -687,7 +713,7 @@ docker compose down
 # Use previous image tag (or specific version)
 TAG=previous-version docker compose up -d
 
-# Or if you need to restore volumes too
+# Or start from empty volumes, then restore from backup (see Backup and recovery)
 docker compose down -v
 TAG=previous-version docker compose up -d
 ```
@@ -714,4 +740,4 @@ Pour une aide complète à l'implémentation, consultez:
 - [OpenMRS Technical Implementer's Guide](https://openmrs.atlassian.net/wiki/spaces/docs/pages/535068683/Technical+Implementer+s+Guide) - guide complet pour les implémenteurs OpenMRS
 - [Créer une distribution](/docs/recipes/create-a-distribution) - construire votre distribution O3
 - [Système de configuration](/docs/configuration-system) - configuration runtime
-- [Notes de release](/docs/changelog) - notes de déploiement propres aux versions
+- [Dernières versions](/docs/changelog) - dernière version taguée de chaque dépôt O3

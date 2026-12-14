@@ -12,7 +12,7 @@ Ce guide vous explique comment créer une distribution O3 de A à Z, y compris l
 
 Avant de commencer, assurez-vous d'avoir:
 
-- **Node.js** version 20.11 ou ultérieure installée. Le Dockerfile frontend de l'application de référence utilise actuellement Node 22. Nous recommandons d'utiliser [nvm](https://github.com/nvm-sh/nvm) ou [fnm](https://github.com/Schniz/fnm) pour gérer les versions de Node.js.
+- **Node.js** version 22 ou ultérieure installée. Nous recommandons d'utiliser [nvm](https://github.com/nvm-sh/nvm) ou [fnm](https://github.com/Schniz/fnm) pour gérer les versions de Node.js.
 - **npm** (fourni avec Node.js) - Vous l'utiliserez pour exécuter l'outil CLI `openmrs` via `npx`
 - **Un backend OpenMRS** - Vous aurez besoin d'un backend OpenMRS en cours d'exécution pour connecter votre distribution (pour les tests et la production)
 
@@ -61,6 +61,8 @@ Créez un fichier `spa-assemble-config.json` qui définit quels modules frontaux
 {
   "publicUrl": ".",
   "frontendModules": {
+    "@openmrs/esm-login-app": "latest",
+    "@openmrs/esm-primary-navigation-app": "latest",
     "@openmrs/esm-patient-chart-app": "latest",
     "@openmrs/esm-patient-registration-app": "latest",
     "@openmrs/esm-home-app": "latest"
@@ -68,6 +70,9 @@ Créez un fichier `spa-assemble-config.json` qui définit quels modules frontaux
   "frontendModuleExcludes": []
 }
 ```
+
+Le shell de l'application de production n'inclut aucune application : ajoutez `@openmrs/esm-login-app` et
+`@openmrs/esm-primary-navigation-app` pour obtenir la page de connexion et la barre de navigation.
 
 ### Étape 3: Créer la configuration de construction
 
@@ -109,19 +114,18 @@ Vérifiez que la construction a réussi en vérifiant que `./spa/index.html` exi
 Testez votre distribution en utilisant un serveur HTTP simple:
 
 ```bash
-cd ./spa
-python3 -m http.server 8080
+mkdir -p preview/openmrs
+cp -R ./spa preview/openmrs/spa
+python3 -m http.server -d preview 8080
 ```
 
-Ensuite, ouvrez l'URL qui correspond à la façon dont les fichiers sont servis. Un simple `python3 -m http.server` lancé
-depuis `./spa` sert le répertoire à la racine web. C'est donc surtout utile pour un test rapide lorsque la construction
-utilise `"spaPath": "/"`; dans ce cas, ouvrez `http://localhost:8080/`. Si votre construction utilise l'exemple
-`"spaPath": "/openmrs/spa/"`, utilisez un serveur web ou un proxy qui mappe `/openmrs/spa/` vers le répertoire `./spa`
-construit, comme dans l'exemple nginx ci-dessous.
+Le serveur doit servir les fichiers au `spaPath` pour lequel ils ont été construits : ces commandes copient donc `./spa`
+vers `preview/openmrs/spa` pour correspondre à l'exemple `"spaPath": "/openmrs/spa/"`. Ouvrez ensuite
+`http://localhost:8080/openmrs/spa/`.
 
 **Note**: Pour que la SPA fonctionne pleinement, vous devrez:
-- La servir derrière un proxy qui transfère les requêtes API vers votre backend OpenMRS
-- Ou configurer CORS sur votre backend pour autoriser les requêtes depuis `http://localhost:8080`
+- La servir derrière un proxy qui transfère les requêtes API vers votre backend OpenMRS, comme dans l'exemple nginx ci-dessous
+- Ou définir `apiUrl` sur l'URL absolue de votre backend et configurer CORS sur le backend pour autoriser les requêtes depuis `http://localhost:8080`
 
 ### Étape 7: Déployer
 
@@ -179,7 +183,7 @@ openmrs build --build-config spa-build-config.json --target ./spa
 
 ## Personnaliser la carte d'importation
 
-En construisant le shell de l'application, vous obtiendrez déjà une version rudimentaire d'une carte d'importation, qui peut être utilisée à des fins de développement. En général, cependant, vous devriez fournir votre propre carte d'importation.
+`openmrs build` n'écrit pas de carte d'importation. Il fait pointer le shell de l'application vers `importmap.json` sous le chemin de la SPA, ou vers la carte d'importation que vous passez avec `importmap` : vous devez donc en fournir une.
 
 Une carte d'importation peut également être spécifiée sous la forme d'une URL. Par exemple, pour l'instance de développement à `dev3.openmrs.org` nous avons [https://dev3.openmrs.org/openmrs/spa/importmap.json](https://dev3.openmrs.org/openmrs/spa/importmap.json). Le contenu de cette carte d'importation est mis à jour dès qu'une mise à jour d'un module frontend officiel a été poussée. Ainsi, bien que cette carte d'importation puisse être utile pour le développement, elle doit être considérée comme instable. Évitez-la pour votre distribution ou pour toute application qui ne doit pas tomber en panne de manière inattendue.
 
@@ -198,7 +202,7 @@ Vous pouvez également spécifier des options supplémentaires:
 - `--fresh`: Nettoyer le répertoire de sortie avant l'exécution
 - `--manifest`: Générer un fichier manifeste avec les informations de version
 - `--mode config`: Utiliser le mode fichier de configuration. Sans cette option, le CLI démarre le questionnaire interactif.
-- `--ensure-entrypoints`: Faire échouer l'exécution si un module frontal n'a pas son `routes.json`, a un `routes.json` qui ne peut pas être analysé, ou n'a pas le point d'entrée JavaScript vers lequel pointe son entrée dans la carte d'importation. Cette option est activée par défaut à partir de Core v11. Passez `--no-ensure-entrypoints` pour signaler ces problèmes sous forme d'avertissements à la place.
+- `--ensure-entrypoints`: Faire échouer l'exécution si un module frontal n'a pas son `routes.json`, a un `routes.json` qui ne peut pas être analysé, ou n'a pas le point d'entrée JavaScript vers lequel pointe son entrée dans la carte d'importation. Cette option a été ajoutée dans Core v11, où elle est activée par défaut. Passez `--no-ensure-entrypoints` pour signaler ces problèmes sous forme d'avertissements à la place.
 - `--application-version <version>`: Enregistrer la version de votre distribution dans le registre des routes (Core v11 et ultérieur). Le shell de l'application l'expose sous `window.applicationVersion`, et la barre de navigation ainsi que la page de connexion l'affichent. La valeur spéciale `prerelease` affiche à la place un libellé traduit « Prerelease », ou « Local Build » lorsque le shell de l'application est lui-même une construction locale.
 
 Le fichier peut ressembler à ce qui suit:
@@ -214,13 +218,12 @@ Le fichier peut ressembler à ce qui suit:
 }
 ```
 
-Le tableau `frontendModuleExcludes` vous permet d'exclure des modules spécifiques qui pourraient être inclus en tant que dépendances d'autres modules. Ceci est utile lorsque vous souhaitez supprimer un module qui serait autrement inclus automatiquement.
+Le tableau `frontendModuleExcludes` supprime les modules ajoutés par un fichier de configuration précédent lorsque vous passez `--config` plusieurs fois, par exemple pour retirer un module d'une configuration de base dans une surcharge propre à un site. Il n'a aucun effet sur les modules listés dans le même fichier, et `openmrs assemble` n'ajoute jamais de modules en tant que dépendances d'autres modules.
 
 <Callout emoji="ℹ️" type="info">
   **Note**: `frontendModuleExcludes` est la propriété utilisée par la commande
   `openmrs assemble`. Certains anciens fichiers de configuration de
-  distribution peuvent contenir `excludedFrontendModules`, mais cette propriété
-  ne supprime pas les modules de dépendance pendant l'assemblage par le CLI.
+  distribution peuvent contenir `excludedFrontendModules`, que le CLI ignore.
 </Callout>
 
 Le `publicUrl` peut être important pour plus tard. Si les ressources rassemblées sont placées (et servies) dans le même dossier que les ressources de la SPA, alors `.` est bon. Si elles sont téléchargées vers un CDN, l'URL (de base) du CDN doit être définie.
@@ -278,7 +281,8 @@ Le fichier `spa-build-config.json` doit inclure:
 
 La CLI OpenMRS lit `spa-build-config.json` comme du JSON littéral. Elle ne développe pas les variables d'environnement
 shell dans ce fichier pendant `openmrs build`. Si vous construisez directement des fichiers statiques, placez les URLs
-finales dans le fichier JSON ou passez les options CLI correspondantes.
+finales dans le fichier JSON. Les valeurs du fichier l'emportent sur les options CLI : pour passer `spaPath`, `apiUrl`
+ou `configUrls` en ligne de commande, retirez-les du fichier.
 
 La distribution Reference Application utilise intentionnellement des valeurs de substitution comme `$SPA_PATH`,
 `$API_URL` et `$SPA_CONFIG_URLS`, car son conteneur Docker frontend remplace ces valeurs au démarrage:
@@ -380,7 +384,7 @@ server {
 
 L'exemple nginx de base ci-dessus sert chaque fichier sans compression. Pour servir les fichiers `.br` et `.gz` écrits par `openmrs build`, nginx doit choisir le bon fichier pour chaque requête en fonction de l'en-tête `Accept-Encoding` du navigateur, et définir les en-têtes `Content-Encoding` et `Vary` correspondants.
 
-Le [nginx.conf frontend](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/nginx.conf) de l'application de référence le fait en n'utilisant que les directives natives de nginx, il fonctionne donc avec l'image `nginx:alpine` standard. Il privilégie brotli, se rabat sur gzip, puis sur le fichier non compressé. Il le fait pour les fichiers `.js`, CSS, JSON et SVG. Il sert `index.html`, ainsi que les fichiers `.mjs` et `.cjs`, sans compression. Il met aussi en cache pendant un an les fichiers `.js` et la feuille de style principale du styleguide, et demande aux navigateurs de revalider les autres fichiers CSS, JSON et SVG. Nous recommandons de partir de ce fichier plutôt que d'écrire le vôtre.
+Le [nginx.conf frontend](https://github.com/openmrs/openmrs-distro-referenceapplication/blob/main/frontend/nginx.conf) de l'application de référence le fait en n'utilisant que les directives natives de nginx, il fonctionne donc avec l'image `nginx:alpine` standard. Il privilégie brotli, se rabat sur gzip, puis sur le fichier non compressé. Il le fait pour les fichiers `.js`, CSS, JSON et SVG. Il sert `index.html`, ainsi que les fichiers `.mjs` et `.cjs`, sans compression. Il met aussi en cache pendant un an les fichiers `.js` et la feuille de style principale du styleguide, et demande aux navigateurs de revalider les autres fichiers CSS, JSON et SVG. Nous recommandons de partir de ce fichier plutôt que d'écrire le vôtre. Il sert la SPA à `/` et suppose un proxy devant lui, comme la gateway de l'application de référence, qui retire `/openmrs/spa/` des requêtes et transfère `/openmrs` vers le backend.
 
 ### Test local
 
@@ -388,11 +392,12 @@ Pour tester votre distribution localement, vous pouvez:
 
 1. **Utiliser un serveur HTTP simple**:
    ```bash
-   cd ./spa
-   python3 -m http.server 8080
+   mkdir -p preview/openmrs
+   cp -R ./spa preview/openmrs/spa
+   python3 -m http.server -d preview 8080
    ```
-   Cela sert le contenu de `./spa` à `http://localhost:8080/`. Utilisez-le avec une construction dont le `spaPath` vaut
-   `/`, ou passez à nginx/Docker lorsque vous devez conserver un chemin imbriqué comme `/openmrs/spa/`.
+   Cela sert la construction à `http://localhost:8080/openmrs/spa/`, ce qui correspond à une construction dont le
+   `spaPath` vaut `/openmrs/spa/`. Adaptez le dossier à votre `spaPath`.
 
 2. **Utiliser la commande `openmrs start`** pour le développement (bien que cela utilise une carte d'importation par défaut, pas votre carte personnalisée).
 
