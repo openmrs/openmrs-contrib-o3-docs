@@ -245,7 +245,7 @@ Voir les [API docs de `ExtensionSlot`](https://github.com/openmrs/openmrs-esm-co
 
 ### Meta
 
-Parfois, les extensions peuvent vouloir transmettre des informations au slot qui les reçoit. Ceci est utilisé, par exemple, par les widgets des dossiers des patients. Les tableaux de bord restituent ces widgets sous forme de grille. Lorsqu'un tableau de bord reçoit un widget, celui-ci informe le tableau de bord (qui est un slot) du nombre de colonnes de la grille qu'il souhaite occuper. Cela se fait à l'aide de `meta`.
+Parfois, les extensions peuvent vouloir transmettre des informations au slot qui les reçoit. Ceci est utilisé, par exemple, par les widgets des dossiers des patients. Les tableaux de bord disposent ces widgets sur une grille à deux colonnes, et un widget utilise `meta` pour indiquer au tableau de bord (qui est un slot) s'il doit s'étendre sur les deux colonnes, avec `"fullWidth": true`, ou n'en occuper qu'une.
 
 Les métadonnées sont fournies par les extensions dans leur définition dans `routes.json`. (Dans Core v4 et antérieur, cela se faisait dans la fonction `setupOpenMRS`, mais cette approche n'est plus prise en charge dans Core v5+.)
 
@@ -402,7 +402,7 @@ Les extensions déclarées dans `routes.json` sont enregistrées via `registerEx
 
 ### Meta et API de slot
 
-Les slots peuvent lire `meta` via `useExtensionSlotMeta()` et s’en servir pour ajuster leur mise en page : les dashboards lisent par exemple les demandes de colonnes, les entêtes patients lisent les dimensions des badges, etc. `meta` est une métadonnée de définition, tandis que la configuration de l'extension est exposée séparément via la valeur `config` de l'extension assignée et via `useConfig()` dans l'extension.
+Les slots peuvent lire `meta` via `useExtensionSlotMeta()` et s’en servir pour ajuster leur mise en page. Par exemple, les tableaux de bord du dossier du patient lisent `fullWidth` pour décider si un widget s'étend sur les deux colonnes. `meta` est une métadonnée de définition, tandis que la configuration de l'extension est exposée séparément via la valeur `config` de l'extension assignée et via `useConfig()` dans l'extension.
 
 Pour aller plus loin (par exemple quand les helpers par défaut ne suffisent pas), consultez `registerExtensionSlot`, `renderExtension`, `getAssignedExtensions` et `useExtensionSlotMeta` depuis `@openmrs/esm-framework`, afin de comprendre comment les stores, configurations et vérifications de connectivité interagissent.
 

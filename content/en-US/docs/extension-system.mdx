@@ -245,7 +245,7 @@ See the [`ExtensionSlot` API docs](https://github.com/openmrs/openmrs-esm-core/b
 
 ### Meta
 
-Sometimes, extensions might want to pass information to the slot that receives them. This is used, for example, by patient chart widgets. Dashboards render these widgets into a grid format. When a dashboard receives a widget, the widget informs the dashboard (which is a slot) how many grid columns it would like to take up. This happens using `meta`.
+Sometimes, extensions might want to pass information to the slot that receives them. This is used, for example, by patient chart widgets. Dashboards lay these widgets out in a two-column grid, and a widget uses `meta` to tell the dashboard (which is a slot) whether to span both columns, with `"fullWidth": true`, or take one.
 
 Meta is provided by extensions in their definition in `routes.json`. (In Core v4 and earlier, this was done in the `setupOpenMRS` function, but that approach is no longer supported in Core v5+.)
 
@@ -404,7 +404,7 @@ Extensions declared in `routes.json` are registered via `registerExtension`. (Th
 
 ### Meta and slot APIs
 
-Slots can read `meta` through `useExtensionSlotMeta()` and use it to adjust layouts—dashboards read column requests, patient headers read badge sizes, etc. `meta` is definition metadata, while extension configuration is exposed separately through the assigned extension's `config` value and `useConfig()` inside the extension.
+Slots can read `meta` through `useExtensionSlotMeta()` and use it to adjust layouts. For example, patient chart dashboards read `fullWidth` to decide whether a widget spans both columns. `meta` is definition metadata, while extension configuration is exposed separately through the assigned extension's `config` value and `useConfig()` inside the extension.
 
 For hooks into slot state if the default helpers are not enough, consult `registerExtensionSlot`, `renderExtension`, `getAssignedExtensions`, and `useExtensionSlotMeta` from `@openmrs/esm-framework`, so you understand how the stores, configs, and connectivity checks interact.
 
