@@ -86,8 +86,26 @@ Some key things to note:
 - `useLeftNav()` registers the active left-nav slot with O3 while the page is mounted, and unregisters it when the page unmounts. Use this hook from page components, not extension components.
 - `name` is the extension slot that will receive the left-panel links. This same slot name is used in `routes.json`.
 - `basePath` is the SPA base path, `/openmrs/spa` by default.
-- Once a page registers a slot, the app shell shows that slot in the left panel. On desktop, the panel is fixed to the left edge of the page. On tablet, it opens from the menu button in the header.
+- Once a page registers a slot and at least one extension is assigned to it, the app shell shows that slot in the left panel. You won't see the panel until you add the link extensions in Step 4. On desktop, the panel is fixed to the left edge of the page. On tablet, it opens from the menu button in the header.
 - `useLeftNav()` also accepts an optional `mode`. `collapsed` always puts the left panel behind the menu button, and `hidden` doesn't show it at all.
+
+The shell renders the left panel, but your app still needs to make space for it. On desktop the panel is fixed over the left edge of the page, so give the page container a left margin of `--omrs-sidenav-width`, the panel's width set by the framework:
+
+```scss {9-11} filename="src/root.scss"
+@use "@carbon/colors";
+@use "@carbon/layout";
+
+.container {
+  background-color: colors.$white-0;
+  height: calc(100vh - layout.$spacing-09);
+}
+
+:global(.omrs-breakpoint-gt-tablet) .container {
+  margin-left: var(--omrs-sidenav-width);
+}
+```
+
+On tablet, the panel opens over the page from the menu button, so the page doesn't need the margin there.
 
 <Callout type="warning">
   Don't render your own Carbon `SideNav` for the slot. The app shell already renders the left panel once the page calls `useLeftNav()`, so a second side nav ends up stacked on top of it at the same position, and users click your copy instead of the shared left panel. Rendering `LeftNavMenu` yourself doesn't work either: outside the app shell it's deprecated and renders nothing.

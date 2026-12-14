@@ -86,8 +86,26 @@ Points importants:
 - `useLeftNav()` enregistre le slot de navigation gauche actif tant que la page est montée, puis le désenregistre au démontage. Utilisez ce hook dans les composants de page, pas dans les composants d'extension.
 - `name` est le slot d'extension qui recevra les liens du panneau gauche. Le même nom de slot est utilisé dans `routes.json`.
 - `basePath` est le chemin de base de la SPA, `/openmrs/spa` par défaut.
-- Dès qu'une page enregistre un slot, le shell affiche ce slot dans le panneau gauche. Sur desktop, le panneau est fixé au bord gauche de la page. Sur tablette, il s'ouvre depuis le bouton de menu de l'en-tête.
+- Dès qu'une page enregistre un slot et qu'au moins une extension y est assignée, le shell affiche ce slot dans le panneau gauche. Le panneau n'apparaît qu'après l'ajout des extensions de liens à l'étape 4. Sur desktop, le panneau est fixé au bord gauche de la page. Sur tablette, il s'ouvre depuis le bouton de menu de l'en-tête.
 - `useLeftNav()` accepte aussi un `mode` optionnel. `collapsed` place toujours le panneau gauche derrière le bouton de menu, et `hidden` ne l'affiche pas du tout.
+
+Le shell rend le panneau gauche, mais votre app doit quand même lui laisser de la place. Sur desktop, le panneau est fixé par-dessus le bord gauche de la page, donc donnez au conteneur de la page une marge gauche égale à `--omrs-sidenav-width`, la largeur du panneau définie par le framework:
+
+```scss {9-11} filename="src/root.scss"
+@use "@carbon/colors";
+@use "@carbon/layout";
+
+.container {
+  background-color: colors.$white-0;
+  height: calc(100vh - layout.$spacing-09);
+}
+
+:global(.omrs-breakpoint-gt-tablet) .container {
+  margin-left: var(--omrs-sidenav-width);
+}
+```
+
+Sur tablette, le panneau s'ouvre par-dessus la page depuis le bouton de menu, donc la page n'a pas besoin de cette marge.
 
 <Callout type="warning">
   Ne rendez pas votre propre `SideNav` Carbon pour le slot. Le shell rend déjà le panneau gauche dès que la page appelle `useLeftNav()`, donc une deuxième side nav se retrouve empilée par-dessus, à la même position, et les utilisateurs cliquent sur votre copie au lieu du panneau gauche partagé. Rendre `LeftNavMenu` vous-même ne fonctionne pas non plus: en dehors du shell, ce composant est déprécié et ne rend rien.
