@@ -148,7 +148,7 @@ Then add the widget to the Patient Summary dashboard in `src/routes.json`:
 
 - `slot` is the dashboard the widget appears on. `patient-chart-summary-dashboard-slot` is the Patient Summary. The chart's other dashboards have their own slots, such as `patient-chart-vitals-biometrics-dashboard-slot`.
 - `order` places the widget among the other widgets in the slot. Lower numbers come first. See [Order](/docs/extension-system#order) for how this combines with configuration.
-- `meta.fullWidth` controls the widget's width. Dashboards lay widgets out in two columns. `false` takes one column and `true` spans both. When the dashboard is narrower than about 1100px, for example on a tablet or with a workspace open, it switches to a single column.
+- `meta.fullWidth` controls the widget's width. Dashboards lay widgets out in two columns. `false` takes one column and `true` spans both. It's a fallback: a `fullWidth` setting in the widget's own configuration takes precedence, and a widget that's alone on a dashboard spans both columns anyway. When the dashboard is narrower than about 1100px, for example on a tablet or with a workspace open, it switches to a single column.
 
 ### Step 4: Try it out
 
@@ -168,13 +168,13 @@ export const recentEncountersDashboardLink =
   getSyncLifecycle(
     createDashboard({
       path: "recent-encounters",
-      title: "Recent encounters",
+      title: "recentEncounters",
     }),
     options,
   );
 ```
 
-The link translates `title` using your module's translations, so the comment marker makes sure the extraction script adds the key to `translations/en.json`.
+The link passes `title` to `t()`, so it has to be a translation key from your module, not the English text. The comment marker makes sure the extraction script adds that key to `translations/en.json`.
 
 Then register the link in the chart's left nav slot, and add the widget to the new dashboard's slot:
 

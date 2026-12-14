@@ -149,7 +149,7 @@ Ajoutez ensuite le widget au tableau de bord Résumé du patient dans `src/route
 
 - `slot` est le tableau de bord sur lequel le widget apparaît. `patient-chart-summary-dashboard-slot` correspond au Résumé du patient. Les autres tableaux de bord du dossier ont leurs propres slots, comme `patient-chart-vitals-biometrics-dashboard-slot`.
 - `order` place le widget parmi les autres widgets du slot. Les plus petits nombres passent en premier. Consultez [Ordre](/docs/extension-system#ordre) pour savoir comment cela se combine avec la configuration.
-- `meta.fullWidth` contrôle la largeur du widget. Les tableaux de bord disposent les widgets sur deux colonnes. `false` occupe une colonne et `true` s'étend sur les deux. Lorsque le tableau de bord fait moins d'environ 1100px de large, par exemple sur une tablette ou avec un espace de travail ouvert, il passe à une seule colonne.
+- `meta.fullWidth` contrôle la largeur du widget. Les tableaux de bord disposent les widgets sur deux colonnes. `false` occupe une colonne et `true` s'étend sur les deux. C'est une valeur de repli : un paramètre `fullWidth` dans la configuration du widget l'emporte, et un widget seul sur un tableau de bord s'étend de toute façon sur les deux colonnes. Lorsque le tableau de bord fait moins d'environ 1100px de large, par exemple sur une tablette ou avec un espace de travail ouvert, il passe à une seule colonne.
 
 ### Étape 4 : Essayer
 
@@ -169,13 +169,13 @@ export const recentEncountersDashboardLink =
   getSyncLifecycle(
     createDashboard({
       path: "recent-encounters",
-      title: "Recent encounters",
+      title: "recentEncounters",
     }),
     options,
   );
 ```
 
-Le lien traduit `title` avec les traductions de votre module : le commentaire garantit que le script d'extraction ajoute la clé à `translations/en.json`.
+Le lien passe `title` à `t()` : ce doit donc être une clé de traduction de votre module, et non le texte anglais. Le commentaire garantit que le script d'extraction ajoute cette clé à `translations/en.json`.
 
 Enregistrez ensuite le lien dans le slot de navigation de gauche du dossier, et ajoutez le widget au slot du nouveau tableau de bord :
 
