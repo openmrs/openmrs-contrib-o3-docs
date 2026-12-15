@@ -1,0 +1,228 @@
+import { Callout, Steps } from "nextra/components";
+
+# Ajout d'un widget au dossier du patient
+
+Ce guide explique comment ajouter un widget au dossier du patient depuis votre propre module frontend. Les widgets sont les cartes affichées sur les tableaux de bord du dossier, comme Conditions et Signes vitaux sur la page Résumé du patient. Chaque tableau de bord est un slot d'extension : ajouter un widget revient donc à écrire un composant et à l'enregistrer comme extension dans ce slot. Le dossier affiche le widget et lui transmet le patient en cours.
+
+Vous avez besoin d'un module frontend auquel ajouter le widget. Si vous n'en avez pas encore, consultez [Création d'un module frontend](/docs/recipes/create-a-frontend-module).
+
+## Exemple : un widget Rencontres récentes
+
+Cet exemple ajoute au tableau de bord Résumé du patient un widget qui liste les cinq rencontres les plus récentes du patient, puis lui donne son propre tableau de bord.
+
+<Steps>
+
+### Étape 1 : Récupérer les données
+
+Créez un fichier de ressource avec un hook qui récupère les rencontres du patient via l'API REST :
+
+```ts filename="src/recent-encounters/recent-encounters.resource.ts"
+import { restBaseUrl, useOpenmrsSWR } from "@openmrs/esm-framework";
+
+export interface RecentEncounter {
+  uuid: string;
+  encounterDatetime: string;
+  encounterType: {
+    display: string;
+  };
+}
+
+const representation = "custom:(uuid,encounterDatetime,encounterType:(display))";
+
+export function useRecentEncounters(patientUuid: string) {
+  const url = patientUuid
+    ? `${restBaseUrl}/encounter?patient=${patientUuid}&order=desc&limit=5&v=${representation}`
+    : null;
+  const { data, error, isLoading } = useOpenmrsSWR<{ results: Array<RecentEncounter> }>(url);
+
+  return {
+    encounters: data?.data.results ?? [],
+    error,
+    isLoading,
+  };
+}
+```
+
+`order=desc` renvoie les rencontres les plus récentes en premier, et la représentation personnalisée ne demande que les champs affichés par le widget. Consultez [Récupération et envoi de données](/docs/recipes/retrieve-and-post-data) pour en savoir plus sur `useOpenmrsSWR`.
+
+### Étape 2 : Écrire le widget
+
+Créez le composant du widget :
+
+```tsx filename="src/recent-encounters/recent-encounters.extension.tsx"
+import React from "react";
+import { useTranslation } from "react-i18next";
+import {
+  DataTableSkeleton,
+  StructuredListBody,
+  StructuredListCell,
+  StructuredListRow,
+  StructuredListWrapper,
+} from "@carbon/react";
+import { CardHeader, EmptyCard, ErrorState, formatDatetime, parseDate } from "@openmrs/esm-framework";
+import { useRecentEncounters } from "./recent-encounters.resource";
+import styles from "./recent-encounters.scss";
+
+interface RecentEncountersProps {
+  patientUuid: string;
+}
+
+export default function RecentEncounters({ patientUuid }: RecentEncountersProps) {
+  const { t } = useTranslation();
+  const headerTitle = t("recentEncounters", "Recent encounters");
+  const { encounters, error, isLoading } = useRecentEncounters(patientUuid);
+
+  if (isLoading) {
+    return <DataTableSkeleton role="progressbar" />;
+  }
+
+  if (error) {
+    return <ErrorState error={error} headerTitle={headerTitle} />;
+  }
+
+  if (!encounters.length) {
+    return <EmptyCard displayText={t("encounters", "encounters")} headerTitle={headerTitle} />;
+  }
+
+  return (
+    <div className={styles.widgetCard}>
+      <CardHeader title={headerTitle} />
+      <StructuredListWrapper isCondensed>
+        <StructuredListBody>
+          {encounters.map((encounter) => (
+            <StructuredListRow key={encounter.uuid}>
+              <StructuredListCell>{encounter.encounterType.display}</StructuredListCell>
+              <StructuredListCell>{formatDatetime(parseDate(encounter.encounterDatetime))}</StructuredListCell>
+            </StructuredListRow>
+          ))}
+        </StructuredListBody>
+      </StructuredListWrapper>
+    </div>
+  );
+}
+```
+
+```scss filename="src/recent-encounters/recent-encounters.scss"
+@use "@openmrs/esm-styleguide/src/vars" as *;
+
+.widgetCard {
+  border: 1px solid $ui-03;
+}
+```
+
+`CardHeader`, `EmptyCard` et `ErrorState` proviennent de `@openmrs/esm-framework` et donnent au widget le même en-tête, le même état vide et le même état d'erreur que les widgets du dossier. Gérez ces trois états, pour qu'un widget qui ne parvient pas à se charger le signale au lieu de disparaître.
+
+<Callout type="info">
+  Le dossier transmet le patient en cours à chaque widget qu'il affiche, via les props `patientUuid` et `patient`.
+  `patient` est une ressource FHIR `Patient`. Lisez-les dans les props plutôt que de récupérer à nouveau le patient dans
+  le widget.
+</Callout>
+
+### Étape 3 : Enregistrer le widget
+
+Exportez le cycle de vie du widget depuis `src/index.ts` :
+
+```ts filename="src/index.ts"
+export const recentEncountersWidget = getAsyncLifecycle(
+  () => import("./recent-encounters/recent-encounters.extension"),
+  options,
+);
+```
+
+Ajoutez ensuite le widget au tableau de bord Résumé du patient dans `src/routes.json` :
+
+```json filename="src/routes.json"
+{
+  "extensions": [
+    {
+      "name": "recent-encounters-widget",
+      "component": "recentEncountersWidget",
+      "slot": "patient-chart-summary-dashboard-slot",
+      "order": 10,
+      "meta": {
+        "fullWidth": false
+      }
+    }
+  ]
+}
+```
+
+- `slot` est le tableau de bord sur lequel le widget apparaît. `patient-chart-summary-dashboard-slot` correspond au Résumé du patient. Les autres tableaux de bord du dossier ont leurs propres slots, comme `patient-chart-vitals-biometrics-dashboard-slot`.
+- `order` place le widget parmi les autres widgets du slot. Les plus petits nombres passent en premier. Consultez [Ordre](/docs/extension-system#ordre) pour savoir comment cela se combine avec la configuration.
+- `meta.fullWidth` contrôle la largeur du widget. Les tableaux de bord disposent les widgets sur deux colonnes. `false` occupe une colonne et `true` s'étend sur les deux. C'est une valeur de repli : un paramètre `fullWidth` dans la configuration du widget l'emporte, et un widget seul sur un tableau de bord s'étend de toute façon sur les deux colonnes. Lorsque le tableau de bord fait moins d'environ 1100px de large, par exemple sur une tablette ou avec un espace de travail ouvert, il passe à une seule colonne.
+
+### Étape 4 : Essayer
+
+Démarrez votre module avec `yarn start`, ouvrez le dossier d'un patient et allez sur le Résumé du patient. Le widget affiche les rencontres récentes du patient, ou l'état vide s'il n'en a aucune.
+
+### Étape 5 : Donner au widget son propre tableau de bord (facultatif)
+
+Pour donner au widget sa propre page, ajoutez un tableau de bord. Un tableau de bord est un lien dans la navigation de gauche du dossier, associé à un slot qui contient ses widgets.
+
+Créez le lien avec `createDashboard` du framework et exportez-le depuis `src/index.ts` :
+
+```ts filename="src/index.ts"
+import { createDashboard, getSyncLifecycle } from "@openmrs/esm-framework";
+
+export const recentEncountersDashboardLink =
+  // t('recentEncounters', 'Recent encounters')
+  getSyncLifecycle(
+    createDashboard({
+      path: "recent-encounters",
+      title: "recentEncounters",
+      icon: "omrs-icon-document",
+    }),
+    options,
+  );
+```
+
+Le lien passe `title` à `t()` : ce doit donc être une clé de traduction de votre module, et non le texte anglais. `icon` est facultatif et prend un identifiant d'icône du jeu d'icônes du framework, comme les autres liens du dossier. Le commentaire garantit que le script d'extraction ajoute cette clé à `translations/en.json`.
+
+Enregistrez ensuite le lien dans le slot de navigation de gauche du dossier, et ajoutez le widget au slot du nouveau tableau de bord :
+
+```json filename="src/routes.json"
+{
+  "extensions": [
+    {
+      "name": "recent-encounters-dashboard",
+      "component": "recentEncountersDashboardLink",
+      "slot": "patient-chart-dashboard-slot",
+      "order": 10,
+      "meta": {
+        "slot": "patient-chart-recent-encounters-dashboard-slot",
+        "path": "recent-encounters"
+      }
+    },
+    {
+      "name": "recent-encounters-details-widget",
+      "component": "recentEncountersWidget",
+      "slot": "patient-chart-recent-encounters-dashboard-slot",
+      "meta": {
+        "fullWidth": true
+      }
+    }
+  ]
+}
+```
+
+Le dossier lit chaque tableau de bord dans le `meta` de son lien. `path` est le segment d'URL : le tableau de bord s'ouvre donc à `/patient/<patientUuid>/chart/recent-encounters`. Il doit correspondre au `path` passé à `createDashboard`. `slot` nomme le slot affiché par le tableau de bord, et tout widget enregistré dans ce slot apparaît sur le tableau de bord. `meta` peut aussi définir `layoutMode` à `"anchored"`, ce qui permet aux widgets d'utiliser toute la largeur du tableau de bord au lieu d'un conteneur centré.
+
+### Étape 6 : Permettre aux implémenteurs de déplacer le widget
+
+Les implémenteurs peuvent réordonner ou retirer votre widget par la configuration, sans modifier votre module. Les slots du dossier appartiennent à l'application du dossier du patient : la configuration se place donc sous `@openmrs/esm-patient-chart-app`. Par exemple, ceci place le widget en haut du Résumé du patient :
+
+```json
+{
+  "@openmrs/esm-patient-chart-app": {
+    "extensionSlots": {
+      "patient-chart-summary-dashboard-slot": {
+        "order": ["recent-encounters-widget"]
+      }
+    }
+  }
+}
+```
+
+Utilisez `remove` avec le nom de l'extension pour la masquer. Consultez [Configuration du dossier du patient](/docs/configure-o3/configure-the-patient-chart) et le [système d'extensions](/docs/extension-system) pour en savoir plus.
+
+</Steps>

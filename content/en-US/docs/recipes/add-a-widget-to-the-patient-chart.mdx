@@ -1,0 +1,227 @@
+import { Callout, Steps } from "nextra/components";
+
+# Adding a widget to the patient chart
+
+This guide walks you through adding a widget to the patient chart from your own frontend module. Widgets are the cards on the chart's dashboards, such as Conditions and Vitals on the Patient Summary. Each dashboard is an extension slot, so adding a widget means writing a component and registering it as an extension in that slot. The chart renders the widget and gives it the current patient.
+
+You'll need a frontend module to add the widget to. If you don't have one yet, see [Creating a frontend module](/docs/recipes/create-a-frontend-module).
+
+## Example: a Recent encounters widget
+
+This example adds a widget that lists the patient's five most recent encounters to the Patient Summary dashboard, and then gives it a dashboard of its own.
+
+<Steps>
+
+### Step 1: Fetch the data
+
+Create a resource file with a hook that fetches the patient's encounters from the REST API:
+
+```ts filename="src/recent-encounters/recent-encounters.resource.ts"
+import { restBaseUrl, useOpenmrsSWR } from "@openmrs/esm-framework";
+
+export interface RecentEncounter {
+  uuid: string;
+  encounterDatetime: string;
+  encounterType: {
+    display: string;
+  };
+}
+
+const representation = "custom:(uuid,encounterDatetime,encounterType:(display))";
+
+export function useRecentEncounters(patientUuid: string) {
+  const url = patientUuid
+    ? `${restBaseUrl}/encounter?patient=${patientUuid}&order=desc&limit=5&v=${representation}`
+    : null;
+  const { data, error, isLoading } = useOpenmrsSWR<{ results: Array<RecentEncounter> }>(url);
+
+  return {
+    encounters: data?.data.results ?? [],
+    error,
+    isLoading,
+  };
+}
+```
+
+`order=desc` returns the newest encounters first, and the custom representation asks only for the fields the widget shows. See [Retrieving and posting data](/docs/recipes/retrieve-and-post-data) for more on `useOpenmrsSWR`.
+
+### Step 2: Write the widget
+
+Create the widget component:
+
+```tsx filename="src/recent-encounters/recent-encounters.extension.tsx"
+import React from "react";
+import { useTranslation } from "react-i18next";
+import {
+  DataTableSkeleton,
+  StructuredListBody,
+  StructuredListCell,
+  StructuredListRow,
+  StructuredListWrapper,
+} from "@carbon/react";
+import { CardHeader, EmptyCard, ErrorState, formatDatetime, parseDate } from "@openmrs/esm-framework";
+import { useRecentEncounters } from "./recent-encounters.resource";
+import styles from "./recent-encounters.scss";
+
+interface RecentEncountersProps {
+  patientUuid: string;
+}
+
+export default function RecentEncounters({ patientUuid }: RecentEncountersProps) {
+  const { t } = useTranslation();
+  const headerTitle = t("recentEncounters", "Recent encounters");
+  const { encounters, error, isLoading } = useRecentEncounters(patientUuid);
+
+  if (isLoading) {
+    return <DataTableSkeleton role="progressbar" />;
+  }
+
+  if (error) {
+    return <ErrorState error={error} headerTitle={headerTitle} />;
+  }
+
+  if (!encounters.length) {
+    return <EmptyCard displayText={t("encounters", "encounters")} headerTitle={headerTitle} />;
+  }
+
+  return (
+    <div className={styles.widgetCard}>
+      <CardHeader title={headerTitle} />
+      <StructuredListWrapper isCondensed>
+        <StructuredListBody>
+          {encounters.map((encounter) => (
+            <StructuredListRow key={encounter.uuid}>
+              <StructuredListCell>{encounter.encounterType.display}</StructuredListCell>
+              <StructuredListCell>{formatDatetime(parseDate(encounter.encounterDatetime))}</StructuredListCell>
+            </StructuredListRow>
+          ))}
+        </StructuredListBody>
+      </StructuredListWrapper>
+    </div>
+  );
+}
+```
+
+```scss filename="src/recent-encounters/recent-encounters.scss"
+@use "@openmrs/esm-styleguide/src/vars" as *;
+
+.widgetCard {
+  border: 1px solid $ui-03;
+}
+```
+
+`CardHeader`, `EmptyCard` and `ErrorState` come from `@openmrs/esm-framework` and give the widget the same header, empty state and error state as the chart's own widgets. Handle all three states, so a widget that fails to load says so instead of disappearing.
+
+<Callout type="info">
+  The chart passes the current patient to every widget it renders, as the `patientUuid` and `patient` props. `patient`
+  is a FHIR `Patient` resource. Read them from props rather than fetching the patient again inside the widget.
+</Callout>
+
+### Step 3: Register the widget
+
+Export the widget's lifecycle from `src/index.ts`:
+
+```ts filename="src/index.ts"
+export const recentEncountersWidget = getAsyncLifecycle(
+  () => import("./recent-encounters/recent-encounters.extension"),
+  options,
+);
+```
+
+Then add the widget to the Patient Summary dashboard in `src/routes.json`:
+
+```json filename="src/routes.json"
+{
+  "extensions": [
+    {
+      "name": "recent-encounters-widget",
+      "component": "recentEncountersWidget",
+      "slot": "patient-chart-summary-dashboard-slot",
+      "order": 10,
+      "meta": {
+        "fullWidth": false
+      }
+    }
+  ]
+}
+```
+
+- `slot` is the dashboard the widget appears on. `patient-chart-summary-dashboard-slot` is the Patient Summary. The chart's other dashboards have their own slots, such as `patient-chart-vitals-biometrics-dashboard-slot`.
+- `order` places the widget among the other widgets in the slot. Lower numbers come first. See [Order](/docs/extension-system#order) for how this combines with configuration.
+- `meta.fullWidth` controls the widget's width. Dashboards lay widgets out in two columns. `false` takes one column and `true` spans both. It's a fallback: a `fullWidth` setting in the widget's own configuration takes precedence, and a widget that's alone on a dashboard spans both columns anyway. When the dashboard is narrower than about 1100px, for example on a tablet or with a workspace open, it switches to a single column.
+
+### Step 4: Try it out
+
+Start your module with `yarn start`, open a patient's chart and go to the Patient Summary. The widget shows the patient's recent encounters, or the empty state if they have none.
+
+### Step 5: Give the widget its own dashboard (optional)
+
+To give the widget a page of its own, add a dashboard. A dashboard is a link in the chart's left nav plus a slot that holds its widgets.
+
+Create the link with `createDashboard` from the framework, and export it from `src/index.ts`:
+
+```ts filename="src/index.ts"
+import { createDashboard, getSyncLifecycle } from "@openmrs/esm-framework";
+
+export const recentEncountersDashboardLink =
+  // t('recentEncounters', 'Recent encounters')
+  getSyncLifecycle(
+    createDashboard({
+      path: "recent-encounters",
+      title: "recentEncounters",
+      icon: "omrs-icon-document",
+    }),
+    options,
+  );
+```
+
+The link passes `title` to `t()`, so it has to be a translation key from your module, not the English text. `icon` is optional and takes an icon ID from the framework's icon set, like the chart's other links. The comment marker makes sure the extraction script adds that key to `translations/en.json`.
+
+Then register the link in the chart's left nav slot, and add the widget to the new dashboard's slot:
+
+```json filename="src/routes.json"
+{
+  "extensions": [
+    {
+      "name": "recent-encounters-dashboard",
+      "component": "recentEncountersDashboardLink",
+      "slot": "patient-chart-dashboard-slot",
+      "order": 10,
+      "meta": {
+        "slot": "patient-chart-recent-encounters-dashboard-slot",
+        "path": "recent-encounters"
+      }
+    },
+    {
+      "name": "recent-encounters-details-widget",
+      "component": "recentEncountersWidget",
+      "slot": "patient-chart-recent-encounters-dashboard-slot",
+      "meta": {
+        "fullWidth": true
+      }
+    }
+  ]
+}
+```
+
+The chart reads each dashboard from its link's `meta`. `path` is the URL segment, so the dashboard opens at `/patient/<patientUuid>/chart/recent-encounters`. It must match the `path` passed to `createDashboard`. `slot` names the slot the dashboard renders, and any widget registered in that slot appears on the dashboard. `meta` can also set `layoutMode` to `"anchored"`, which lets widgets use the dashboard's full width instead of a centered container.
+
+### Step 6: Let implementers move the widget
+
+Implementers can reorder or remove your widget through configuration, without changing your module. The slots on the chart belong to the patient chart app, so the configuration goes under `@openmrs/esm-patient-chart-app`. For example, this moves the widget to the top of the Patient Summary:
+
+```json
+{
+  "@openmrs/esm-patient-chart-app": {
+    "extensionSlots": {
+      "patient-chart-summary-dashboard-slot": {
+        "order": ["recent-encounters-widget"]
+      }
+    }
+  }
+}
+```
+
+Use `remove` with the extension name to hide it. See [Configuring the Patient Chart](/docs/configure-o3/configure-the-patient-chart) and the [extension system](/docs/extension-system) for more.
+
+</Steps>
