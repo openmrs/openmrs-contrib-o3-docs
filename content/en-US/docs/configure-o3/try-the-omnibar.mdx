@@ -1,0 +1,52 @@
+# Try the omnibar
+
+The omnibar lets you find a patient from the top navigation bar or search within an open chart. Try it in a test browser profile before changing your site's configuration. Use test patients so you can check which chart opens.
+
+## Turn it on in one browser
+
+1. Sign in to O3. Open **Implementer Tools** using the caret at the bottom of the screen.
+2. Open **Feature Flags**, find **Omnibar** (`omnibar`), and turn it on.
+3. Press **Ctrl+K** on Windows or Linux, or **Cmd+K** on macOS. Check that the search field opens in the header.
+
+The switch applies to this browser profile. To undo the trial, turn the switch off and remove any temporary configuration you added. A site-wide flag setting can also affect what you see. See [Feature flags](/docs/feature-flags).
+
+**No Omnibar switch?** Check that your distribution includes `@openmrs/esm-omnibar-app` and a version that registers the flag. Earlier builds may show the omnibar without a switch or show both header searches. Adding search settings alone does not install the app.
+
+## Match your patient search settings
+
+Open **Implementer Tools** and inspect the configuration for `@openmrs/esm-patient-search-app`. Copy your site's values to the corresponding keys in `@openmrs/esm-omnibar-app`. Keep the original settings for apps that still use patient search.
+
+| Patient search | Omnibar | What to check |
+| --- | --- | --- |
+| `search.patientChartUrl` | `patientSearch.patientChartUrl` | Keep your chart route and the patient UUID placeholder. |
+| `search.showRecentlySearchedPatients` | `patientSearch.showRecentPatients` | Open the field without typing to check the recent patients list. |
+| Deceased patients excluded by default | `patientSearch.includeDead` defaults to `true` | Set it to `false` to exclude deceased patients. |
+| System setting `minSearchCharacters` | `patientSearch.minSearchCharacters` defaults to `2` | Copy the number explicitly. The omnibar ignores the system setting. |
+
+For example, this configuration opens the standard chart, hides recent and deceased patients, and waits for three characters. Replace the example values with your site's settings.
+
+```json
+{
+  "@openmrs/esm-omnibar-app": {
+    "patientSearch": {
+      "patientChartUrl": "${openmrsSpaBase}/patient/${patientUuid}/chart/",
+      "showRecentPatients": false,
+      "includeDead": false,
+      "minSearchCharacters": 3
+    }
+  }
+}
+```
+
+Try these values as a [temporary configuration](/docs/configure-o3/overview). With the example above, type two letters of a test patient's name, then a third. Results should start at three letters. Choose the patient and verify the chart URL. Check a deceased test patient separately.
+
+## Check what Enter opens
+
+- **Outside a chart**, Enter opens the highlighted row, usually the first patient. It does not open the search results page. Check the highlighted patient's identifier before pressing Enter.
+- **Inside a chart**, type a query and press Enter to open **Query results**. If you point to a row or use the arrow keys to select one after typing, Enter opens that row instead. Sites using `queryResults.enterBehavior` set to `open-highlight` always open the highlighted row.
+
+On builds with chart-first search, the patient chip limits the search to the open chart. Advanced patient search is hidden in this mode. Remove the patient chip with its close button to search all patients or reach advanced search. Clearing the text alone keeps the patient selected.
+
+## Where patient search stays in use
+
+Appointments, queues, ward management, patient lists, lab, and dispensing still use the patient search workspace. Test one of those workflows separately before deploying your changes.
